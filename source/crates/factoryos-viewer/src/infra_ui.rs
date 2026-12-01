@@ -620,7 +620,7 @@ impl InfraUi {
         if sidebar::button_response(ui, label, !job && wait.is_none() && !status.all_stopped() && !status.instances.is_empty())
             .on_hover_text(
                 "Every KUKA VC host: health check (kvc-cell-setup.sh check), `up` only if it fails, stop messages \
-                 acknowledged in T1 (kvc-ack.sh, back to EXT), and the vass-io units. Waits until every instance runs and is SSM-online.",
+                 acknowledged in T1 (kvc-ack.sh, back to EXT), and the PLC interlock I/O units. Waits until every instance runs and is SSM-online.",
             )
             .on_disabled_hover_text(wait.clone().unwrap_or_else(|| "Start the cell first (or wait for the running job)".to_owned()))
             .clicked()

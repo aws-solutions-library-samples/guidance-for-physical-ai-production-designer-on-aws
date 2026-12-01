@@ -18,8 +18,8 @@ pub struct Ctx<'a> {
     pub cfg: &'a Config,
     pub profile: Profile,
     pub io: SimIo,
-    /// Zone -> VW interlock index (profile `vw-ks24` only).
-    pub il: Option<crate::vw::Interlocks>,
+    /// Zone -> tech-package interlock index (profile `techpkg` only).
+    pub il: Option<crate::techpkg::Interlocks>,
 }
 
 impl Ctx<'_> {
@@ -72,13 +72,13 @@ impl Ctx<'_> {
         match self.profile {
             Profile::Sim => {
                 t.comment(
-                    "Profile sim (bt2plc simulator telegram). NEVER install on a VW KS24 robot:",
+                    "Profile sim (bt2plc simulator telegram). NEVER install on a production robot of the line:",
                 );
                 t.comment(
-                    "its signals collide with the VW standard (Fertigmeldung, interlocks, PRG_NR).",
+                    "its signals collide with the line's automation standard (Fertigmeldung, interlocks, PRG_NR).",
                 );
             }
-            Profile::VwKs24 => t.comment("Profile vw-ks24 (VW KS24 / TPVW 8.1.8)."),
+            Profile::TechPkg => t.comment("Profile techpkg (the line's tech package 8.1.8)."),
         }
         t.comment("Do not edit: regenerate with bt2krl (plain KRL, no inline forms).");
     }
@@ -199,8 +199,8 @@ pub fn instr(ctx: &Ctx, f: &Folge, t: &mut Text, ins: &Instr, vel: &mut Option<u
             t.close(";ENDFOLD");
             *vel = None;
         }
-        Instr::CheckPlan(id) if ctx.profile == Profile::VwKs24 => {
-            crate::render_vw::plan_check(ctx, t, *id);
+        Instr::CheckPlan(id) if ctx.profile == Profile::TechPkg => {
+            crate::render_techpkg::plan_check(ctx, t, *id);
         }
         Instr::CheckPlan(id) => {
             t.open(format!(";FOLD PLAN ID 16#{id:04X}"));
@@ -230,8 +230,8 @@ pub fn instr(ctx: &Ctx, f: &Folge, t: &mut Text, ins: &Instr, vel: &mut Option<u
             t.close("ENDIF");
         }
         Instr::SetStep(k) => {
-            if ctx.profile == Profile::VwKs24 {
-                t.line(crate::render_vw::step_line(ctx, *k));
+            if ctx.profile == Profile::TechPkg {
+                t.line(crate::render_techpkg::step_line(ctx, *k));
             } else {
                 t.line(format!("BT_STEP={k}"));
             }
@@ -283,7 +283,7 @@ pub fn instr(ctx: &Ctx, f: &Folge, t: &mut Text, ins: &Instr, vel: &mut Option<u
             t.line("BT_RUN=FALSE");
             t.close(";ENDFOLD");
         }
-        vw => crate::render_vw::instr(ctx, &f.points, t, vw, vel),
+        techpkg => crate::render_techpkg::instr(ctx, &f.points, t, techpkg, vel),
     }
 }
 
@@ -321,14 +321,14 @@ pub fn folge_src(ctx: &Ctx, f: &Folge) -> String {
     }
     ctx.banner(&mut t);
     match (f.kind, ctx.profile) {
-        (FolgeKind::Production, Profile::VwKs24) => {
+        (FolgeKind::Production, Profile::TechPkg) => {
             t.comment(format!(
                 "Production Folge: {} ops; per op: op index BT_PKTNR, interlock request + MAKRO20 \
                  handshake, motion (exact stop at the end), hold, interlock release",
                 f.ops.len()
             ));
             t.comment(
-                "The VW tech package does the Folge handshake (cell.src, AUE_INIT/WAIT/END).",
+                "The line's robot tech package does the Folge handshake (cell.src, AUE_INIT/WAIT/END).",
             );
         }
         (FolgeKind::Production, _) => {
@@ -380,16 +380,16 @@ pub fn folge_dat(ctx: &Ctx, f: &Folge) -> String {
     t.indent();
     ctx.banner(&mut t);
     t.line("EXT BAS (BAS_COMMAND :IN,REAL :IN )");
-    if ctx.profile == Profile::VwKs24 {
-        t.comment("interface to the VW standard routines (as every VW Folge .dat declares them)");
-        t.line("EXT VW (VW_COMMAND :IN,BOOL :IN,REAL :IN,REAL :IN,REAL :IN,REAL :IN,BOOL :IN,E6POS :IN )");
-        t.line("EXT VW_USR_R (VW_USER_CMD :IN,INT :IN,REAL :IN,REAL :IN,REAL :IN,REAL :IN,REAL :IN,REAL :IN,BOOL :IN )");
+    if ctx.profile == Profile::TechPkg {
+        t.comment("interface to the line's automation standard routines (as every tech-package Folge .dat declares them)");
+        t.line("EXT TP (TP_COMMAND :IN,BOOL :IN,REAL :IN,REAL :IN,REAL :IN,REAL :IN,BOOL :IN,E6POS :IN )");
+        t.line("EXT TP_USR_R (TP_USER_CMD :IN,INT :IN,REAL :IN,REAL :IN,REAL :IN,REAL :IN,REAL :IN,REAL :IN,BOOL :IN )");
         t.line("EXTFCT INT SELECT (SUBTYPE :IN,INT :IN,BOOL :IN,ARI_TYP :IN,INT :IN,BOOL_TYP :IN,INT :IN,BOOL :IN)");
     }
     if let Some(id) = f.instrs().find_map(|i| match i {
         Instr::CheckPlan(id) => Some(*id),
         _ => None,
-    }) && ctx.profile != Profile::VwKs24
+    }) && ctx.profile != Profile::TechPkg
     {
         t.line(format!("DECL INT PLAN_ID={id}"));
     }
@@ -506,7 +506,7 @@ pub fn bt_config_dat(ctx: &Ctx, home: &Folge) -> String {
         ctx.p.robot.ns,
         ctx.plan_hex()
     ));
-    t.comment("Profile sim. NEVER on a VW KS24 robot: these signals collide with the VW standard.");
+    t.comment("Profile sim. NEVER on a production robot of the line: these signals collide with the line's automation standard.");
     t.open(format!(
         ";FOLD BT2KRL {} {}",
         ascii(&ctx.p.robot.ns).replace(' ', "_"),
@@ -639,7 +639,7 @@ pub fn bt_sps_src(ctx: &Ctx) -> String {
     t.comment(
         "Call once per cycle from the LOOP of KRC/R1/System/sps.sub (fold USER PLC): BT_SPS()",
     );
-    t.comment("Job handshake as the bt2plc device simulator (FB_VASS_DeviceSimulator).");
+    t.comment("Job handshake as the bt2plc device simulator (FB_PLC_DeviceSimulator).");
     t.open(";FOLD READY AND ABORT");
     t.line(
         "BT_READY=$PERI_RDY AND ($MODE_OP==#EX) AND NOT BT_ERR AND NOT (BT_RUN AND NOT BT_ABRT) AND $ALARM_STOP AND $USER_SAF",

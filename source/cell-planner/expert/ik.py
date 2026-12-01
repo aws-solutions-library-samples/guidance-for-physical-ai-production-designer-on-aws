@@ -1,4 +1,4 @@
-"""Damped-least-squares IK for the KR240 + stick-tool TCP, with validity checks.
+"""Damped-least-squares IK for the KR240 + weld-gun TCP, with validity checks.
 
 Backend: Pinocchio 4 (RL venv) loading the cell's dressed URDF, with the TCP frame
 attached to ``link_6`` at ``tcp_offset`` exactly like umarell's ``utils/arm_model.add_tcp_frame``.

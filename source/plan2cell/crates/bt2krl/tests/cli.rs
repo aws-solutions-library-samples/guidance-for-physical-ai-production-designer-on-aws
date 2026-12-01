@@ -74,18 +74,18 @@ fn generate_check_and_exit_codes() {
     // Usage: unknown flag (2).
     assert_eq!(bt2krl(&["generate", w, "--nope"]).0, 2);
 
-    // Profile vw-ks24 needs its own config (the interlock map) and writes no bt_cell / bt_sps.
-    let vw = format!(
-        "{}/tests/fixtures/bt2krl-vw.toml",
+    // Profile techpkg needs its own config (the interlock map) and writes no bt_cell / bt_sps.
+    let techpkg = format!(
+        "{}/tests/fixtures/bt2krl-techpkg.toml",
         env!("CARGO_MANIFEST_DIR")
     );
-    let vwout = d.path().join("vw");
-    let vwo = vwout.to_str().unwrap();
-    let (c, s, e) = bt2krl(&["generate", w, "-o", vwo, "-c", &vw, "--profile", "vw-ks24"]);
+    let tpout = d.path().join("techpkg");
+    let tpo = tpout.to_str().unwrap();
+    let (c, s, e) = bt2krl(&["generate", w, "-o", tpo, "-c", &techpkg, "--profile", "techpkg"]);
     assert_eq!(c, 0, "{s}{e}");
-    assert!(vwout.join("robot1/KRC/R1/Folgen/folge11.src").is_file());
-    assert!(!vwout.join("robot1/KRC/R1/Program/bt_cell.src").exists());
-    assert_eq!(bt2krl(&["check", vwo]).0, 0);
+    assert!(tpout.join("robot1/KRC/R1/Folgen/folge11.src").is_file());
+    assert!(!tpout.join("robot1/KRC/R1/Program/bt_cell.src").exists());
+    assert_eq!(bt2krl(&["check", tpo]).0, 0);
 
     // Missing input: I/O (4); not a bt2plc dir: 4.
     assert_eq!(

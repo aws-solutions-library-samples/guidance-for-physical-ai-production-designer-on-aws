@@ -1066,7 +1066,7 @@ mod tests {
         std::fs::write(product_dir.join("car.urdf"), "<robot name='car'><link name='World'/></robot>").unwrap();
         let mut scene = empty_scene("car", "");
         scene.fixtures.push(FixtureYaml { id: "car".into(), urdf: product_dir.join("car.urdf").display().to_string(), ..FixtureYaml::default() });
-        let robot = crate::services::reach::task::tests::fixtures().join("kr240r2900__sticktool/kr240r2900__sticktool.urdf");
+        let robot = crate::services::reach::task::tests::fixtures().join("kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf");
         (scene, dir.join("catalogue/scenes"), robot.display().to_string())
     }
 

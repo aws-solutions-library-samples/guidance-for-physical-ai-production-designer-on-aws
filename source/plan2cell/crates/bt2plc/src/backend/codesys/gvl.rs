@@ -10,7 +10,7 @@ use crate::backend::st_fmt::{
     bool_lit, comment, dword_hex, real_lit, string_lit, time_lit, word_hex, word_lit,
 };
 use crate::config::GrantPolicy;
-use crate::config::{Config, HomeStrategy, JobNumber, vw_ks24 as vw};
+use crate::config::{Config, HomeStrategy, JobNumber, techpkg as tp};
 use crate::error::{DiagCode, Error, Result};
 use crate::ir::{
     CellPlan, ERR_PLAN_MISMATCH, ERR_UNKNOWN_FOLGE, OpKind, Robot, WARN_START_DEVIATION,
@@ -136,10 +136,10 @@ pub fn gvl_cell(plan: &CellPlan, cfg: &Config) -> PlcObject {
     );
     line(
         &mut o,
-        "PROFILE_VW",
+        "PROFILE_TECHPKG",
         "BOOL",
-        bool_lit(p.profile.is_vw()),
-        "TRUE: VW KS24 signal map and Folge handshake instead of the simulator telegram",
+        bool_lit(p.profile.is_techpkg()),
+        "TRUE: tech package signal map and Folge handshake instead of the simulator telegram",
     );
     let gp = if plan.grant_policy == GrantPolicy::Planned {
         "GP_PLANNED"
@@ -277,36 +277,36 @@ pub fn gvl_cell(plan: &CellPlan, cfg: &Config) -> PlcObject {
 
     banner(
         &mut o,
-        "VW KS24 SIGNAL INDICES (used when PROFILE_VW; $IN/$OUT index, 1-based)",
+        "TECH PACKAGE SIGNAL INDICES (used when PROFILE_TECHPKG; $IN/$OUT index, 1-based)",
     );
     for (name, v, what) in [
-        ("VW_READY_OUT", vw::READY_OUT, "O_R_Bereit"),
-        ("VW_RK100_OUT", vw::RK100_OUT, "O_R_RK100 safety circuit"),
-        ("VW_AUTO_OUT", vw::AUTO_OUT, "O_R_Auto"),
-        ("VW_ESTOP_OUT", vw::ESTOP_OUT, "O_R_Notaus"),
-        ("VW_END_OUT", vw::FOLGE_END_OUT, "O_R_F_ENDE / LPKT"),
-        ("VW_PF0_OUT", vw::PF0_OUT, "O_R_PFO home position"),
+        ("TP_READY_OUT", tp::READY_OUT, "O_R_Bereit"),
+        ("TP_RK100_OUT", tp::RK100_OUT, "O_R_RK100 safety circuit"),
+        ("TP_AUTO_OUT", tp::AUTO_OUT, "O_R_Auto"),
+        ("TP_ESTOP_OUT", tp::ESTOP_OUT, "O_R_Notaus"),
+        ("TP_END_OUT", tp::FOLGE_END_OUT, "O_R_F_ENDE / LPKT"),
+        ("TP_PF0_OUT", tp::PF0_OUT, "O_R_PFO home position"),
         (
-            "VW_STEP_OUT",
-            vw::STEP_OUT,
+            "TP_STEP_OUT",
+            tp::STEP_OUT,
             "P_PktNr_SPS op index (16 bits)",
         ),
-        ("VW_REL_OUT", vw::RELEASE_OUT, "interlock releases A41-56"),
-        ("VW_REQ_OUT", vw::REQUEST_OUT, "interlock requests A81-96"),
+        ("TP_REL_OUT", tp::RELEASE_OUT, "interlock releases A41-56"),
+        ("TP_REQ_OUT", tp::REQUEST_OUT, "interlock requests A81-96"),
         (
-            "VW_ERR_OUT",
-            vw::ERROR_OUT,
-            "VW_FEH_BIN_A error code (8 bits)",
+            "TP_ERR_OUT",
+            tp::ERROR_OUT,
+            "TP_FEH_BIN_A error code (8 bits)",
         ),
-        ("VW_DRIVES_IN", vw::DRIVES_IN, "I_R_Ant_Ein"),
-        ("VW_SRB_IN", vw::SRB_IN, "I_R_SRB Folge start"),
-        ("VW_RESET_IN", vw::RESET_IN, "I_R_Quit_St acknowledge"),
+        ("TP_DRIVES_IN", tp::DRIVES_IN, "I_R_Ant_Ein"),
+        ("TP_SRB_IN", tp::SRB_IN, "I_R_SRB Folge start"),
+        ("TP_RESET_IN", tp::RESET_IN, "I_R_Quit_St acknowledge"),
     ] {
         line(&mut o, name, "INT", &v.to_string(), what);
     }
-    // Only meaningful with PROFILE_VW; zero in profile sim so the table cannot be mistaken
+    // Only meaningful with PROFILE_TECHPKG; zero in profile sim so the table cannot be mistaken
     // for an active mapping.
-    let il = if p.profile.is_vw() {
+    let il = if p.profile.is_techpkg() {
         crate::ir::interlock_map(plan, cfg)
     } else {
         vec![vec![0u8; nz]; nr]
@@ -329,7 +329,9 @@ pub fn gvl_cell(plan: &CellPlan, cfg: &Config) -> PlcObject {
         "anInterlock",
         &format!("ARRAY[1..{}] OF INT", nr * nzd),
         &format!("[{}]", rows.join(",")),
-        &format!("robot r, zone z -> VW interlock 1..16 (0 = not a member): index (r-1)*{nzd}+z"),
+        &format!(
+            "robot r, zone z -> tech package interlock 1..16 (0 = not a member): index (r-1)*{nzd}+z"
+        ),
     );
 
     banner(&mut o, "ROBOTS (index = BT order)");

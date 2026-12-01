@@ -5,9 +5,9 @@
 # this URL), or from the installer's optional --umarell-jam-tarball (an offline install: a
 # `git archive --format=tar.gz --prefix=umarell/` of the commit; FACTORYOS_UMARELL_JAM_TARBALL / _SHA256).
 # The public commit, the same as deploy/umarell.pin's (umarell_u3's source and the chat agent's tree); umarell_jam's
-# patches are for this commit. Without it umarell_jam is not set up, and its jobs fall back to umarell_u3 (provision-incomplete).
+# patches are for this commit (3acc7ca: the layout of the earlier 8a02db9, which umarell_jam's series is for). Without it umarell_jam is not set up, and its jobs fall back to umarell_u3 (provision-incomplete).
 # FactoryOS's internal servers don't read this file: they install their own commit from their pinned archive
 # (deploy/umarell-jam-base.txt).
 #
 # <commit, 40 hex digits>  <git URL>
-8a02db9ba7db260366451f8c38bafb378cd65c29 https://github.com/aws-samples/sample-industrial-multi-robot-agents.git
+3acc7ca797d6f21818d4bb59451ffd8b6d6cf5f4 https://github.com/aws-samples/sample-industrial-multi-robot-agents.git

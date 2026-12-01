@@ -273,7 +273,7 @@ fn lower_node(
                         d,
                         code,
                         path,
-                        format!("{port}: {what} are not supported by the VASS zone protocol"),
+                        format!("{port}: {what} are not supported by the PLC zone protocol"),
                     )?;
                 }
             }

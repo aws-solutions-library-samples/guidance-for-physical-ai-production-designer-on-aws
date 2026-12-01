@@ -589,6 +589,12 @@ fn format_point_description(target: &str, index: usize, commands: &[MotionComman
     format!("Motion to {}", target)
 }
 
+/// A comment fold: a `VCOMMENT` or a tech package's `<PREFIX>_COMMENT` inline form.
+fn is_comment_fold(line: &str) -> bool {
+    line.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .any(|t| t == "VCOMMENT" || (t.len() > "_COMMENT".len() && t.ends_with("_COMMENT")))
+}
+
 pub fn extract_fold_comments(src: &str) -> Vec<(usize, String)> {
     let mut comments = Vec::new();
     let mut motion_index = 0;
@@ -605,7 +611,7 @@ pub fn extract_fold_comments(src: &str) -> Vec<(usize, String)> {
             motion_index += 1;
         }
 
-        if trimmed.contains("VCOMMENT") || trimmed.contains("VW_COMMENT") {
+        if is_comment_fold(trimmed) {
             if let Some(start) = trimmed.find("2:") {
                 let rest = &trimmed[start + 2..];
                 let end = rest.find(',').unwrap_or(rest.len());

@@ -241,7 +241,7 @@ mod tests {
         let a = analyse(&ctx, &scene, &base, None, TaskSource::Product);
         let moves = suggest(&a.robots, &report, &a.boxes(), 1.0);
         assert_eq!(moves.len(), 2, "{moves:?}");
-        // r1 (x = 2.5) moves towards −x, r2 towards +x, about 12 cm each.
+        // r1 (x = 2.61) moves towards −x, r2 towards +x, about 12 cm each.
         assert!(moves[0].moved_m[0] < -0.08 && moves[0].moved_m[0] > -0.2, "{moves:?}");
         assert!(moves[1].moved_m[0] > 0.08 && moves[1].moved_m[0] < 0.2, "{moves:?}");
         assert!(moves[0].suggestion.text.contains("re-check to confirm"));

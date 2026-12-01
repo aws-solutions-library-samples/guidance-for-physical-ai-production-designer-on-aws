@@ -67,7 +67,7 @@ struct PlanArgs {
     /// Zone grant order.
     #[arg(long, value_enum)]
     grant: Option<GrantPolicy>,
-    /// Job (Folge) number layout in the VASS telegram.
+    /// Job (Folge) number layout in the PLC telegram.
     #[arg(long, value_enum)]
     job_number: Option<JobNumber>,
     /// Production Folge number (default 11).

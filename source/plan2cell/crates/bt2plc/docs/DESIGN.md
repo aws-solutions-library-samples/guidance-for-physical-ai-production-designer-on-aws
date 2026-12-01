@@ -17,7 +17,7 @@ Scope: a Rust CLI, this crate (`plan2cell/crates/bt2plc`; designed as `groot/bt2
 | F3 | Robot program and PLC tables can drift (old robot program, new PLC tables). | 16-bit `PLAN_ID` (fold of the plan fingerprint). The PLC writes it to PLC→robot param bytes 4-5 with the production job. The robot rejects ProgStart on a mismatch (error `16#0103`). On top of that, the PLC checks the step sequence (+1 only), request mask == table mask, own-ticket mismatch, tickets fully consumed at cycle end, and max step == op count. |
 | F4 | `bJobDone`-style latches race: a previous job's done flag is seen as the completion of the next command. | Level-request / done-ack handshake. `bJobDone` is cleared while `bCmdJob=FALSE`. The cell drops the command after seeing done. A command edge that arrives while the robot FB is not idle is latched. |
 | F5 | Very short jobs (home Folge with the robot already home, or a 1-op program) can go Running→Finished between two PLC scans. The existing FSM then times out in WAIT_RUNNING. | The device clears ProgFinished on job accept, so `ProgFinished=1` seen after JobAck means *this* job finished. WAIT_RUNNING goes straight to DONE in that case. |
-| F6 | CODESYS device-object names are project-wide IEC identifiers. Two robots cannot both have modules named `SafeIO_FDIO64` / `VASS_DIO256` in the head project. | Head modules are named `SafeIO_FDIO64_R<i>` / `VASS_DIO256_R<i>`. Device-sim projects (one robot each) keep the export names. |
+| F6 | CODESYS device-object names are project-wide IEC identifiers. Two robots cannot both have modules named `SafeIO_FDIO64` / `PLC_DIO256` in the head project. | Head modules are named `SafeIO_FDIO64_R<i>` / `PLC_DIO256_R<i>`. Device-sim projects (one robot each) keep the export names. |
 | F7 | `Delay` before a `WaitForRobot` (or several delay paths into one op) cannot be expressed exactly by "robot waits δ after its grants". | `start_delay(o)` = max delay along op-free paths into `o`. The robot waits it *after* all grants. This is exact when min == max, otherwise conservative and warns W007. |
 | F8 | `Timeout` bounds a whole subtree; the PLC watchdog is per op. | Per-op `tLimit := min(computed, msec)` for every op in the child. Warns W006 if the child has more than one op. |
 | F9 | A `WaitForRobot` that references a MoveHome never completes in the reference executor (`_exec_home` never calls `_mark_completed`). | Refs resolve only to ExecuteTrajectory `(robot_ns, operation_id)`. Anything else is E006. |
@@ -28,7 +28,7 @@ Scope: a Rust CLI, this crate (`plan2cell/crates/bt2plc`; designed as `groot/bt2
 | F13a | A first waypoint ≠ home pose (teleport in sim) | Warning W016. |
 | F13b | Inter-op chaining gaps | Warning W009. |
 | F14 | Zone-wait watchdog: a fixed limit gives false positives on long plans. | Absolute deadline since cycle start: `f·ASAP_start(x) + m·depth(x) + m_zone`. This is provably never exceeded while every op respects its own watchdog `f·d+m` (§3.8). |
-| F15 | The existing head FSM quirks: fixed 15 s timeout incl. WAIT_FINISHED; a reset edge jumps to INIT so the robot never sees a 500 ms reset; the echo is never checked; the FB is hard-wired to GVL_IO. | Fixed in FB_VassRobot/FB_Cell (§4.3). |
+| F15 | The existing head FSM quirks: fixed 15 s timeout incl. WAIT_FINISHED; a reset edge jumps to INIT so the robot never sees a 500 ms reset; the echo is never checked; the FB is hard-wired to GVL_IO. | Fixed in FB_PlcRobot/FB_Cell (§4.3). |
 
 ---
 
@@ -86,13 +86,13 @@ src/backend/plcopen.rs             stub
 src/backend/l5x.rs                 stub
 src/util/hash.rs                   FNV-1a 64 (fingerprint, PLAN_ID fold) — no extra deps
 templates/codesys/head/DUT/{E_GrantPolicy,E_CellError,E_RobotState,E_CellState,ST_Ticket,ST_OpInfo,ST_RobotIn,ST_RobotOut}.st
-templates/codesys/head/POU/{FB_VassRobot,FB_VassRobot_Body,FB_ZoneArbiter,FB_ZoneArbiter_Body,FB_Cell,FB_Cell_Body}.st
-templates/codesys/device/DUT/{E_RobotMode,E_ProgramState,ST_SafeInput,ST_SafeOutput,ST_PROFIsafe_Trailer,ST_VASS_StatusWord,ST_VASS_ControlWord,ST_VASS_InputTelegram,ST_VASS_OutputTelegram}.st   (verbatim split of VASS_Types.st)
+templates/codesys/head/POU/{FB_PlcRobot,FB_PlcRobot_Body,FB_ZoneArbiter,FB_ZoneArbiter_Body,FB_Cell,FB_Cell_Body}.st
+templates/codesys/device/DUT/{E_RobotMode,E_ProgramState,ST_SafeInput,ST_SafeOutput,ST_PROFIsafe_Trailer,ST_PLC_StatusWord,ST_PLC_ControlWord,ST_PLC_InputTelegram,ST_PLC_OutputTelegram}.st   (verbatim split of PLC_Types.st)
 templates/codesys/device/DUT/{E_PlayerState,ST_OpDef,ST_Waypoint}.st                   (new)
 templates/codesys/device/GVL/{GVL_IO,GVL_DeviceParams}.st                              (verbatim)
 templates/codesys/device/POU/{FB_PROFIsafe_Simulator,FB_PROFIsafe_Simulator_Body,FB_JointAngleEncoder,FB_JointAngleEncoder_Body}.st (verbatim)
 templates/codesys/device/POU/{FB_ProgramPlayer,FB_ProgramPlayer_Body}.st                (new)
-templates/codesys/device/POU/{FB_VASS_DeviceSimulator,FB_VASS_DeviceSimulator_Body,PLC_PRG,PLC_PRG_Body}.st (adapted)
+templates/codesys/device/POU/{FB_PLC_DeviceSimulator,FB_PLC_DeviceSimulator_Body,PLC_PRG,PLC_PRG_Body}.st (adapted)
 tests/common/mod.rs                fixture loading, plan builders, golden compare (BT2PLC_BLESS=1 rewrites)
 ../../test_data/                  both sample plans (shared with btgui); handcrafted trees are built in tests/common
 tests/golden/<sample>/...          expected outputs (see §8)
@@ -100,7 +100,7 @@ tests/lowering.rs  tests/zones_welding.rs  tests/protocol_sim.rs  tests/proptest
 tests/golden.rs    tests/st_lint.rs        tests/cli.rs            tests/template_drift.rs (opt-in)
 ```
 
-The templates are copied into the crate once; the existing projects stay untouched. The opt-in `tests/template_drift.rs` (env `BT2PLC_DRIFT=1`) compares the verbatim templates with the originals under `.../groot/profinet-headplc-robot-simulation/codesys-project/kuka-vass-device-simulator/src`.
+The templates are copied into the crate once; the existing projects stay untouched. The opt-in `tests/template_drift.rs` (env `BT2PLC_DRIFT=1`) compares the verbatim templates with the originals under `.../groot/profinet-headplc-robot-simulation/codesys-project/device-simulator/src`.
 
 **Cargo.toml** (the versions are the ones already resolved in btgui/orchestrator `Cargo.lock` and present in `~/.cargo/registry/cache`):
 ```toml
@@ -348,7 +348,7 @@ pub struct CodesysCfg {
     pub head_project: String,       // "HeadPLC_{cell}"
     pub device_project: String,     // "RobotSim_{cell}_{tag}"
     pub main_task_ms: u32,          // 4
-    pub device_main_task_ms: u32,   // 20 (as in KUKA_VASS_Robot_Sim.export)
+    pub device_main_task_ms: u32,   // 20 (as in KUKA_PLC_Robot_Sim.export)
     pub emit_build_script: bool,    // true
     pub gsdml_file: String,         // "GSDML-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030.xml"
 }
@@ -635,10 +635,10 @@ Check of (d): W02 and W15 both start at max(end W01, end W13) = 11.132 s, as the
 
 ## 4. Wire protocol
 
-Two profiles (`protocol.profile`): `sim` (sections 4.1-4.3 below) and `vw-ks24` (section 4.4).
+Two profiles (`protocol.profile`): `sim` (sections 4.1-4.3 below) and `techpkg` (section 4.4).
 
 ### 4.1 Byte map (additions in bold; everything else as deployed)
-PLC→robot `aVassOutputData`:
+PLC→robot `aPlcOutputData`:
 - [0].0 DrivesOn (level), .1 ProgStart (500 ms pulse), .2 Stop, .3 Cancel, .4 EXT, .5 Reset (held ≥ T_RESET_PULSE=1 s), .6 HomeRequest (unused by the head), .7 MoveEnable (TRUE except RS_OFF; a KUKA maps $MOVE_ENABLE to it)
 - [1].0 JobRequest
 - bytes 2-3: job number (WORD LE, or byte 2 only with byte 3 = 0 in `byte` mode)
@@ -646,7 +646,7 @@ PLC→robot `aVassOutputData`:
 - 8-9: speed
 - **bytes 12-15: GRANT DWORD LE (byte 12 = zones 1-8, bit (z-1) mod 8 of byte 12 + (z-1) div 8)**, non-zero only while the job is active
 
-Robot→PLC `aVassInputData`:
+Robot→PLC `aPlcInputData`:
 - standard bits as deployed
 - 2-3: echo (or byte 2 only)
 - **4-5: wCurrentStep = op index (1-based), 0 = no program**
@@ -688,7 +688,7 @@ Supervision (FB_Cell):
 
 Robot side on Stop/Cancel, drives-off, E-stop or error: abort the program, REQUEST := 0, wStep := 0, hold the pose. If the GRANT drops while executing, the sim ignores it (the Stop follows within one cycle). A future KRL may treat a GRANT drop as a stop request (§9).
 
-### 4.3 Job handshake (production Folge and HOME Folge, FB_VassRobot)
+### 4.3 Job handshake (production Folge and HOME Folge, FB_PlcRobot)
 | State | PLC writes | Advance when | Timeout (5 s) |
 |---|---|---|---|
 | SAFETY_ENABLE | SafeOut0=01, SafeOut1=0F | SafeIn0.0 ∧ SafeIn1.4 | ERR_SAFETY_TIMEOUT |
@@ -704,10 +704,10 @@ Robot side on Stop/Cancel, drives-off, E-stop or error: abort the program, REQUE
 
 Global checks: robot error in IDLE/job → ERR_ROBOT_ERROR; safety lost → ERR_SAFETY_LOST; drives lost → ERR_DRIVES_LOST. The HOME Folge (125) is the same handshake without PLAN_ID and without zones. The device plays a joint move to home over 7 s.
 
-### 4.4 Profile `vw-ks24` (real VW KS24 robots)
+### 4.4 Profile `techpkg` (the line's production robots)
 
-The VW tech package on the robot owns the Folge handshake; the head speaks the KS24 signal map
-(`vw_usr_s.dat`, verified on the 8 exported robots). Signal indices are `GVL_Cell.VW_*`.
+The line's robot tech package owns the Folge handshake; the head speaks the tech package signal map
+(`techpkg_usr_s.dat`, verified on the 8 exported robots). Signal indices are `GVL_Cell.TP_*`.
 
 | What | Signal |
 |---|---|
@@ -719,35 +719,35 @@ The VW tech package on the robot owns the Folge handshake; the head speaks the K
 | Drives / safety circuit | `$IN[10]` (`I_R_Ant_Ein`) / `$OUT[10]` (`O_R_RK100`) + `$OUT[13]` (`O_R_Notaus`) |
 | Auto mode | `$OUT[12]` (`O_R_Auto`) |
 | Op index | `P_PktNr_SPS` `$OUT[97..112]` |
-| Error code | `VW_FEH_BIN_A` `$OUT[225..232]` |
+| Error code | `TP_FEH_BIN_A` `$OUT[225..232]` |
 | Acknowledge | `$IN[26]` (`I_R_Quit_St`) |
 | Interlock n (1..16) | request `$OUT[80+n]`, grant `$IN[80+n]`, release `$OUT[40+n]`, partner release `$IN[40+n]` |
 
 **Zone mapping.** Zone z of robot r uses interlock `GVL_Cell.anInterlock[(r-1)*N_ZONES+z]`
 (`[[robot]] interlocks`, default: the zones a robot uses numbered 1, 2, …; also written to
-`program.json` so bt2krl uses the same map). FB_VassRobot synthesises the arbiter's REQUEST bit
+`program.json` so bt2krl uses the same map). FB_PlcRobot synthesises the arbiter's REQUEST bit
 as `A(80+n) OR NOT A(40+n)`: high while the robot requests the interlock **and** while it is
 inside it ("occupied" = `A(40+n)` FALSE), and low again when the robot sets `A(40+n)`. The
 arbiter, the ticket order, the mismatch checks and the mutual-exclusion argument are therefore
 unchanged. FB_Cell writes, per robot and interlock: the grant `E(80+n)` from the arbiter, and the
 partner release `E(40+n)` as the AND of the other members' `A(40+n)`.
 
-**Differences that are inherent to the VW scheme:**
+**Differences that are inherent to the tech package scheme:**
 - No 4-phase handshake: the robot does not wait for the grant to drop. It only holds its release
   level long enough for the head to see it (bt2krl emits a dwell after every release, and the
   level must survive at least one PROFINET cycle plus one head scan). `ERR_HANDSHAKE` is
   therefore debounced with `T_MISMATCH_DEBOUNCE` in this profile.
 - No Stop/Cancel bits: an abort drops the drives `E10`, clears `PRG_NR` and withdraws the partner
   releases, which stops the robot on its path through its own online driving condition
-  (`$CYCFLAG[254]`, `VW(#FB_STOP)`).
-- No blind HOME Folge: VW `cell.src` refuses to start a Folge unless `$IN_HOME` is set, so
+  (`$CYCFLAG[254]`, the tech package's stop call).
+- No blind HOME Folge: The tech package's `cell.src` refuses to start a Folge unless `$IN_HOME` is set, so
   CS_HOMING_SELECT only waits for every robot to report PF0 and sets `fbCell.bHomingRequired`;
   the operator jogs the robots home. `ERR_HOME_FAILED` after `T_HOME_LIMIT` names the robot.
-- No drives feedback: KS24 has no "drives on" status bit. The head uses the safety-circuit group
+- No drives feedback: The tech package has no "drives on" status bit. The head uses the safety-circuit group
   `A10` plus auto mode `A12`, so a drive fault is seen only through those.
 - No PLAN_ID signal: optional on a free telegram byte (`protocol.plan_id_byte`, 0 = no check).
   Valid start bytes (two bytes unused on all 8 sample robots): 12, 13, 28, 29. The sim default 4 is rejected: bytes 4-5 carry the partner releases E41-48.
-- The real VW PLC blocks (`FB_207_Rob_Frg_Ver`, `FB_209_Rob_Ver_ext`) arbitrate the requests
+- The line's real PLC blocks (`FB_207_Rob_Frg_Ver`, `FB_209_Rob_Ver_ext`) arbitrate the requests
   **first-come-first-served** (whoever asks while the partner has not reserved). That keeps mutual
   exclusion but not the behaviour tree's order, which is why this profile replaces them rather
   than running next to them.
@@ -769,7 +769,7 @@ partner release `E(40+n)` as the AND of the other members' `A(40+n)`.
 | 8 | ST_RobotOut | DUT struct | template | DUT/ST_RobotOut.st |
 | 9 | GVL_Cell | GVL CONSTANT | **generated** | GVL/GVL_Cell.st |
 | 10 | GVL_IO | GVL | **generated** | GVL/GVL_IO.st |
-| 11 | FB_VassRobot | POU FB | template | POU/FB_VassRobot.st + POU/FB_VassRobot_Body.st |
+| 11 | FB_PlcRobot | POU FB | template | POU/FB_PlcRobot.st + POU/FB_PlcRobot_Body.st |
 | 12 | FB_ZoneArbiter | POU FB | template | POU/FB_ZoneArbiter.st + _Body.st |
 | 13 | FB_Cell | POU FB | template | POU/FB_Cell.st + _Body.st |
 | 14 | PLC_PRG | POU PRG | **generated** (replaces default) | POU/PLC_PRG.st + _Body.st |
@@ -796,12 +796,12 @@ TYPE E_CellError : ( ERR_NONE := 0,
 TYPE ST_Ticket : STRUCT nRobot : INT; nOp : INT; END_STRUCT END_TYPE        (* 1-based; 0 = none *)
 TYPE ST_OpInfo : STRUCT nRobot : INT; nOp : INT; dwZoneMask : DWORD; tExpected : TIME;
     tLimit : TIME; tZoneDeadline : TIME; sName : STRING(32); END_STRUCT END_TYPE
-TYPE ST_RobotIn  : STRUCT abySafeIn  : ARRAY[0..7] OF BYTE; aVassIn  : ARRAY[0..31] OF BYTE; END_STRUCT END_TYPE
-TYPE ST_RobotOut : STRUCT abySafeOut : ARRAY[0..7] OF BYTE; aVassOut : ARRAY[0..31] OF BYTE; END_STRUCT END_TYPE
+TYPE ST_RobotIn  : STRUCT abySafeIn  : ARRAY[0..7] OF BYTE; aPlcIn   : ARRAY[0..31] OF BYTE; END_STRUCT END_TYPE
+TYPE ST_RobotOut : STRUCT abySafeOut : ARRAY[0..7] OF BYTE; aPlcOut : ARRAY[0..31] OF BYTE; END_STRUCT END_TYPE
 ```
 (Real files use one member per line, `(* *)` comments and banner headers.)
 
-**GVL_IO (generated)**: `{attribute 'qualified_only'} VAR_GLOBAL`. Per robot there is a banner `R1 - robot1 - kuka_robi1 (kuka-robi1, 192.168.100.11)`, followed by `bySafeIn0_R1..bySafeIn7_R1 : BYTE;`, `bySafeOut0_R1..7`, `aVassInputData_R1 : ARRAY[0..31] OF BYTE;` and `aVassOutputData_R1`.
+**GVL_IO (generated)**: `{attribute 'qualified_only'} VAR_GLOBAL`. Per robot there is a banner `R1 - robot1 - kuka_robi1 (kuka-robi1, 192.168.100.11)`, followed by `bySafeIn0_R1..bySafeIn7_R1 : BYTE;`, `bySafeOut0_R1..7`, `aPlcInputData_R1 : ARRAY[0..31] OF BYTE;` and `aPlcOutputData_R1`.
 
 **GVL_Cell (generated), welding sample**:
 ```
@@ -913,12 +913,12 @@ Formatting rules:
 - Comments are sanitised (`*)` becomes `* )`).
 - With 0 zones: `N_ZONES := 0; N_ZONES_DIM := 1; anZoneFirst := [1]; anZoneCount := [0]; aTickets : ARRAY[1..1] OF ST_Ticket := [(nRobot := 0, nOp := 0)]`.
 
-#### FB_VassRobot
+#### FB_PlcRobot
 ```
 (*
- * FB_VassRobot
+ * FB_PlcRobot
  *
- * VW VASS protocol driver for ONE robot (KUKA VKRC nexxt V8.2 DIM 2 via PROFINET).
+ * PLC interlock protocol driver for ONE robot (KUKA VKRC nexxt V8.2 DIM 2 via PROFINET).
  * Portable: no pointers, no REFERENCE, no OOP - robot IO is passed as array
  * copies (stIn / stOut) by the caller.
  *
@@ -929,7 +929,7 @@ Formatting rules:
  *   Command handshake: bCmdJob level request, bJobDone acknowledge (cleared while bCmdJob = FALSE)
  *)
 
-FUNCTION_BLOCK FB_VassRobot
+FUNCTION_BLOCK FB_PlcRobot
 VAR_INPUT
     bEnable             : BOOL := TRUE;
     bPowerOn            : BOOL;             (* Level: bring robot up *)
@@ -991,12 +991,12 @@ END_VAR
 ```
 ```
 (*
- * FB_VassRobot - Implementation
+ * FB_PlcRobot - Implementation
  *)
 
 IF NOT bEnable THEN
     FOR _i := 0 TO 31 DO
-        stOut.aVassOut[_i] := 0;
+        stOut.aPlcOut[_i] := 0;
     END_FOR
     FOR _i := 0 TO 7 DO
         stOut.abySafeOut[_i] := 0;
@@ -1012,30 +1012,30 @@ END_IF
 (* ============================================================================
    DECODE ROBOT STATUS (robot -> PLC)
    ============================================================================ *)
-bDrivesOn     := stIn.aVassIn[0].0;
-bProgRunning  := stIn.aVassIn[0].1;
-bAtHome       := stIn.aVassIn[0].2;
-bModeExt      := stIn.aVassIn[0].4;
-bRobotReady   := stIn.aVassIn[0].5;
-bRobotError   := stIn.aVassIn[0].6;
-bProgFinished := stIn.aVassIn[1].2;
-bJobAck       := stIn.aVassIn[1].3;
+bDrivesOn     := stIn.aPlcIn[0].0;
+bProgRunning  := stIn.aPlcIn[0].1;
+bAtHome       := stIn.aPlcIn[0].2;
+bModeExt      := stIn.aPlcIn[0].4;
+bRobotReady   := stIn.aPlcIn[0].5;
+bRobotError   := stIn.aPlcIn[0].6;
+bProgFinished := stIn.aPlcIn[1].2;
+bJobAck       := stIn.aPlcIn[1].3;
 
 IF GVL_Cell.JOB_NUMBER_BYTE THEN
-    wActiveJob := BYTE_TO_WORD(stIn.aVassIn[2]);
+    wActiveJob := BYTE_TO_WORD(stIn.aPlcIn[2]);
 ELSE
-    wActiveJob := BYTE_TO_WORD(stIn.aVassIn[2]) OR SHL(BYTE_TO_WORD(stIn.aVassIn[3]), 8);
+    wActiveJob := BYTE_TO_WORD(stIn.aPlcIn[2]) OR SHL(BYTE_TO_WORD(stIn.aPlcIn[3]), 8);
 END_IF
 
-wStep := BYTE_TO_WORD(stIn.aVassIn[GVL_Cell.STEP_BYTE])
-         OR SHL(BYTE_TO_WORD(stIn.aVassIn[GVL_Cell.STEP_BYTE + 1]), 8);
+wStep := BYTE_TO_WORD(stIn.aPlcIn[GVL_Cell.STEP_BYTE])
+         OR SHL(BYTE_TO_WORD(stIn.aPlcIn[GVL_Cell.STEP_BYTE + 1]), 8);
 
-dwZoneReq := BYTE_TO_DWORD(stIn.aVassIn[GVL_Cell.REQ_BYTE])
-             OR SHL(BYTE_TO_DWORD(stIn.aVassIn[GVL_Cell.REQ_BYTE + 1]), 8)
-             OR SHL(BYTE_TO_DWORD(stIn.aVassIn[GVL_Cell.REQ_BYTE + 2]), 16)
-             OR SHL(BYTE_TO_DWORD(stIn.aVassIn[GVL_Cell.REQ_BYTE + 3]), 24);
+dwZoneReq := BYTE_TO_DWORD(stIn.aPlcIn[GVL_Cell.REQ_BYTE])
+             OR SHL(BYTE_TO_DWORD(stIn.aPlcIn[GVL_Cell.REQ_BYTE + 1]), 8)
+             OR SHL(BYTE_TO_DWORD(stIn.aPlcIn[GVL_Cell.REQ_BYTE + 2]), 16)
+             OR SHL(BYTE_TO_DWORD(stIn.aPlcIn[GVL_Cell.REQ_BYTE + 3]), 24);
 
-wRobotErrorCode := BYTE_TO_WORD(stIn.aVassIn[10]) OR SHL(BYTE_TO_WORD(stIn.aVassIn[11]), 8);
+wRobotErrorCode := BYTE_TO_WORD(stIn.aPlcIn[10]) OR SHL(BYTE_TO_WORD(stIn.aPlcIn[11]), 8);
 bSafetyOK := stIn.abySafeIn[0].0 AND stIn.abySafeIn[1].4;
 
 (* ============================================================================
@@ -1252,34 +1252,34 @@ _bInJob := (_eState = E_RobotState.RS_JOB_WAIT_READY) OR (_eState = E_RobotState
 bJobActive := bProgRunning AND ((_eState = E_RobotState.RS_JOB_START)
               OR (_eState = E_RobotState.RS_JOB_WAIT_RUNNING) OR (_eState = E_RobotState.RS_JOB_RUNNING));
 
-stOut.aVassOut[0].0 := _bDrivesOnCmd;
-stOut.aVassOut[0].1 := _bStartCmd;
-stOut.aVassOut[0].2 := _bStopCmd;
-stOut.aVassOut[0].3 := _bCancelCmd;
-stOut.aVassOut[0].4 := _bExtCmd;
-stOut.aVassOut[0].5 := _bResetCmd;
-stOut.aVassOut[0].6 := FALSE;               (* homing uses HOME_FOLGE, not HomeRequest *)
-stOut.aVassOut[0].7 := FALSE;
-stOut.aVassOut[1].0 := _bJobReqCmd;
+stOut.aPlcOut[0].0 := _bDrivesOnCmd;
+stOut.aPlcOut[0].1 := _bStartCmd;
+stOut.aPlcOut[0].2 := _bStopCmd;
+stOut.aPlcOut[0].3 := _bCancelCmd;
+stOut.aPlcOut[0].4 := _bExtCmd;
+stOut.aPlcOut[0].5 := _bResetCmd;
+stOut.aPlcOut[0].6 := FALSE;               (* homing uses HOME_FOLGE, not HomeRequest *)
+stOut.aPlcOut[0].7 := FALSE;
+stOut.aPlcOut[1].0 := _bJobReqCmd;
 
 IF _bInJob THEN
-    stOut.aVassOut[2] := WORD_TO_BYTE(_wJob AND 16#FF);
+    stOut.aPlcOut[2] := WORD_TO_BYTE(_wJob AND 16#FF);
     IF GVL_Cell.JOB_NUMBER_BYTE THEN
-        stOut.aVassOut[3] := 0;
+        stOut.aPlcOut[3] := 0;
     ELSE
-        stOut.aVassOut[3] := WORD_TO_BYTE(SHR(_wJob, 8) AND 16#FF);
+        stOut.aPlcOut[3] := WORD_TO_BYTE(SHR(_wJob, 8) AND 16#FF);
     END_IF
 ELSE
-    stOut.aVassOut[2] := 0;
-    stOut.aVassOut[3] := 0;
+    stOut.aPlcOut[2] := 0;
+    stOut.aPlcOut[3] := 0;
 END_IF
 
 IF _bInJob AND _wJob = GVL_Cell.PROD_FOLGE THEN
-    stOut.aVassOut[GVL_Cell.PLAN_ID_BYTE]     := WORD_TO_BYTE(GVL_Cell.PLAN_ID AND 16#FF);
-    stOut.aVassOut[GVL_Cell.PLAN_ID_BYTE + 1] := WORD_TO_BYTE(SHR(GVL_Cell.PLAN_ID, 8) AND 16#FF);
+    stOut.aPlcOut[GVL_Cell.PLAN_ID_BYTE]     := WORD_TO_BYTE(GVL_Cell.PLAN_ID AND 16#FF);
+    stOut.aPlcOut[GVL_Cell.PLAN_ID_BYTE + 1] := WORD_TO_BYTE(SHR(GVL_Cell.PLAN_ID, 8) AND 16#FF);
 ELSE
-    stOut.aVassOut[GVL_Cell.PLAN_ID_BYTE]     := 0;
-    stOut.aVassOut[GVL_Cell.PLAN_ID_BYTE + 1] := 0;
+    stOut.aPlcOut[GVL_Cell.PLAN_ID_BYTE]     := 0;
+    stOut.aPlcOut[GVL_Cell.PLAN_ID_BYTE + 1] := 0;
 END_IF
 
 IF bJobActive THEN
@@ -1287,10 +1287,10 @@ IF bJobActive THEN
 ELSE
     _dwGrantOut := 0;
 END_IF
-stOut.aVassOut[GVL_Cell.GRANT_BYTE]     := DWORD_TO_BYTE(_dwGrantOut AND 16#FF);
-stOut.aVassOut[GVL_Cell.GRANT_BYTE + 1] := DWORD_TO_BYTE(SHR(_dwGrantOut, 8) AND 16#FF);
-stOut.aVassOut[GVL_Cell.GRANT_BYTE + 2] := DWORD_TO_BYTE(SHR(_dwGrantOut, 16) AND 16#FF);
-stOut.aVassOut[GVL_Cell.GRANT_BYTE + 3] := DWORD_TO_BYTE(SHR(_dwGrantOut, 24) AND 16#FF);
+stOut.aPlcOut[GVL_Cell.GRANT_BYTE]     := DWORD_TO_BYTE(_dwGrantOut AND 16#FF);
+stOut.aPlcOut[GVL_Cell.GRANT_BYTE + 1] := DWORD_TO_BYTE(SHR(_dwGrantOut, 8) AND 16#FF);
+stOut.aPlcOut[GVL_Cell.GRANT_BYTE + 2] := DWORD_TO_BYTE(SHR(_dwGrantOut, 16) AND 16#FF);
+stOut.aPlcOut[GVL_Cell.GRANT_BYTE + 3] := DWORD_TO_BYTE(SHR(_dwGrantOut, 24) AND 16#FF);
 
 IF _bSafeEnable THEN
     stOut.abySafeOut[0] := 16#01;           (* drive enable *)
@@ -1577,7 +1577,7 @@ VAR_OUTPUT
 END_VAR
 
 VAR
-    afbRobot            : ARRAY[1..GVL_Cell.N_ROBOTS] OF FB_VassRobot;
+    afbRobot            : ARRAY[1..GVL_Cell.N_ROBOTS] OF FB_PlcRobot;
     fbArbiter           : FB_ZoneArbiter;
     _eState             : E_CellState := E_CellState.CS_INIT;
     _eLastState         : E_CellState := E_CellState.CS_INIT;
@@ -2000,14 +2000,14 @@ END_FOR
 ```
 
 **PLC_PRG (generated)**. The declaration holds `fbCell`, the operator flags (`bAutoRun := <cfg.auto_run>`, `bStart`, `bStop`, `bReset`), status readbacks and `_astIn : ARRAY[1..GVL_Cell.N_ROBOTS] OF ST_RobotIn`. The body has three parts:
-1. Per-robot input copy: `_astIn[1].abySafeIn[0] := GVL_IO.bySafeIn0_R1; … _astIn[1].aVassIn := GVL_IO.aVassInputData_R1;`
+1. Per-robot input copy: `_astIn[1].abySafeIn[0] := GVL_IO.bySafeIn0_R1; … _astIn[1].aPlcIn := GVL_IO.aPlcInputData_R1;`
 2. `fbCell(...)` with `=>` readbacks.
-3. Per-robot output copy (`GVL_IO.bySafeOut0_R1 := fbCell.astOut[1].abySafeOut[0]; … GVL_IO.aVassOutputData_R1 := fbCell.astOut[1].aVassOut;`), then the one-shot buttons are cleared (`bStart := FALSE; bStop := FALSE; bReset := FALSE;`).
+3. Per-robot output copy (`GVL_IO.bySafeOut0_R1 := fbCell.astOut[1].abySafeOut[0]; … GVL_IO.aPlcOutputData_R1 := fbCell.astOut[1].aPlcOut;`), then the one-shot buttons are cleared (`bStart := FALSE; bStop := FALSE; bReset := FALSE;`).
 
 ### 5.2 Per-robot device sim (`codesys/robots/<ns>/`), project `RobotSim_<cell>_<tag>`
 | # | Object | Kind | Origin |
 |---|---|---|---|
-| 1-9 | E_RobotMode, E_ProgramState, ST_SafeInput, ST_SafeOutput, ST_PROFIsafe_Trailer, ST_VASS_StatusWord, ST_VASS_ControlWord, ST_VASS_InputTelegram, ST_VASS_OutputTelegram | DUT | verbatim, split from VASS_Types.st |
+| 1-9 | E_RobotMode, E_ProgramState, ST_SafeInput, ST_SafeOutput, ST_PROFIsafe_Trailer, ST_PLC_StatusWord, ST_PLC_ControlWord, ST_PLC_InputTelegram, ST_PLC_OutputTelegram | DUT | verbatim, split from PLC_Types.st |
 | 10 | E_PlayerState | DUT enum | new: `PS_IDLE:=0, PS_NEXT_OP:=10, PS_WAIT_GRANT:=20, PS_DELAY:=30, PS_MOVE:=40, PS_HOLD:=50, PS_WAIT_RELEASE:=60, PS_DONE:=90, PS_ERROR:=99` |
 | 11 | ST_OpDef | DUT | new: `sName STRING(32); nFirstWp, nLastWp INT; dwZoneMask DWORD; tDelay, tHold TIME; rVelScale REAL; bBlindHome BOOL` |
 | 12 | ST_Waypoint | DUT | new, flat fields for portability: `rT, rA1..rA6 : REAL` (deg, KUKA convention after joint mapping) |
@@ -2017,7 +2017,7 @@ END_FOR
 | 16 | FB_PROFIsafe_Simulator (+Body) | FB | verbatim |
 | 17 | FB_JointAngleEncoder (+Body) | FB | verbatim |
 | 18 | FB_ProgramPlayer (+Body) | FB | new template |
-| 19 | FB_VASS_DeviceSimulator (+Body) | FB | adapted template |
+| 19 | FB_PLC_DeviceSimulator (+Body) | FB | adapted template |
 | 20 | PLC_PRG (+Body) | PRG | adapted template (replaces the default) |
 
 FB_JointAngleSimulator is intentionally omitted: the player supplies the angles.
@@ -2342,7 +2342,7 @@ rA6_deg := _arQ[6];
 eState := _eState;
 ```
 
-**FB_VASS_DeviceSimulator (adapted)** is a copy of the existing FB. Changes:
+**FB_PLC_DeviceSimulator (adapted)** is a copy of the existing FB. Changes:
 1. New VARs `_fbPlayer : FB_ProgramPlayer; _bPlayerStart : BOOL; _dwGrant : DWORD; _wPlanId : WORD;` and VAR_OUTPUT `rA1_deg..rA6_deg`. `_tonJobExecution` and `_tonHoming` are removed.
 2. Job number read: `IF GVL_Program.JOB_NUMBER_BYTE THEN _wRequestedJob := BYTE_TO_WORD(byte 2) ELSE` (WORD LE as today).
 3. In the job-accept branch also latch `_wPlanId := bytes PLAN_ID_BYTE..+1 (LE)`.
@@ -2358,7 +2358,7 @@ eState := _eState;
    - `_wCurrentStep := _fbPlayer.wStep; _bAtHome := _fbPlayer.bAtHome; _wWarningCode := _fbPlayer.wWarningCode;` and the outputs `rAx_deg := _fbPlayer.rAx_deg`.
 7. Section 5: bytes 2-3 echo honour byte mode (byte 3 := 0); bytes 28-31 ← `_fbPlayer.dwRequest` (LE) instead of zeros.
 
-**PLC_PRG (adapted)**: same as the existing one without fbJointSimulator. `fbJointEncoder(rA1_deg := fbVassSimulator.rA1_deg, …)`, `wRobotID := GVL_Program.ROBOT_INDEX`. The monitor/decode and error-injection code is kept.
+**PLC_PRG (adapted)**: same as the existing one without fbJointSimulator. `fbJointEncoder(rA1_deg := fbPlcSimulator.rA1_deg, …)`, `wRobotID := GVL_Program.ROBOT_INDEX`. The monitor/decode and error-injection code is kept.
 
 ---
 
@@ -2383,11 +2383,11 @@ out/
     │   ├── io_mapping.csv
     │   ├── DUT/{E_GrantPolicy,E_CellError,E_RobotState,E_CellState,ST_Ticket,ST_OpInfo,ST_RobotIn,ST_RobotOut}.st
     │   ├── GVL/{GVL_Cell,GVL_IO}.st
-    │   └── POU/{FB_VassRobot,FB_VassRobot_Body,FB_ZoneArbiter,FB_ZoneArbiter_Body,FB_Cell,FB_Cell_Body,PLC_PRG,PLC_PRG_Body}.st
+    │   └── POU/{FB_PlcRobot,FB_PlcRobot_Body,FB_ZoneArbiter,FB_ZoneArbiter_Body,FB_Cell,FB_Cell_Body,PLC_PRG,PLC_PRG_Body}.st
     └── robots/
         ├── robot1/  io_mapping.csv, DUT/(12 files), GVL/{GVL_IO,GVL_DeviceParams,GVL_Program}.st,
         │            POU/{FB_PROFIsafe_Simulator,…_Body,FB_JointAngleEncoder,…_Body,FB_ProgramPlayer,…_Body,
-        │                 FB_VASS_DeviceSimulator,…_Body,PLC_PRG,PLC_PRG_Body}.st
+        │                 FB_PLC_DeviceSimulator,…_Body,PLC_PRG,PLC_PRG_Body}.st
         └── robot2/  (same)
 ```
 
@@ -2401,7 +2401,7 @@ out/
   "ide": { "product": "CODESYS", "version": "CODESYS V3.5 SP22 Patch 1", "os": "windows" },
   "prerequisites": [
     { "id": "gsdml", "kind": "device_repository_install",
-      "file": ".../kuka-vass-device-simulator/gsdml/GSDML-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030.xml",
+      "file": ".../device-simulator/gsdml/GSDML-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030.xml",
       "provides": { "type": 81, "id": "GSDML-019B-0301-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030 - DIM 2", "version": "V8.2 - HW 1" } },
     { "id": "pn_device_desc", "kind": "manual", "how": "Tools > Miscellaneous > Generate PROFINET Device from GSDML (KUKA GSDML)",
       "provides": { "type": 83, "id": "0x019B_0x0301_DIM 2", "version": "1 V8.2" } } ],
@@ -2431,9 +2431,9 @@ out/
                    "io": [ { "param_id": 77824, "channel": "8 safe digital inputs",    "sub": 0, "dir": "in",  "variable": "Application.GVL_IO.bySafeIn0_R1" },
                            "… sub 1..7 → bySafeIn1_R1..7, channel suffix @1..@7 …",
                            { "param_id": 81920, "channel": "8 safe digital outputs",   "sub": 0, "dir": "out", "variable": "Application.GVL_IO.bySafeOut0_R1" } ] },
-                 { "slot": 2, "name": "VASS_DIO256_R1", "module_id": "7", "ident": "16#1000",
-                   "io": [ { "param_id": 77824, "channel": "Inputs",  "sub": null, "dir": "in",  "variable": "Application.GVL_IO.aVassInputData_R1" },
-                           { "param_id": 81920, "channel": "Outputs", "sub": null, "dir": "out", "variable": "Application.GVL_IO.aVassOutputData_R1" } ] } ] },
+                 { "slot": 2, "name": "PLC_DIO256_R1", "module_id": "7", "ident": "16#1000",
+                   "io": [ { "param_id": 77824, "channel": "Inputs",  "sub": null, "dir": "in",  "variable": "Application.GVL_IO.aPlcInputData_R1" },
+                           { "param_id": 81920, "channel": "Outputs", "sub": null, "dir": "out", "variable": "Application.GVL_IO.aPlcOutputData_R1" } ] } ] },
              { "name": "kuka_robi2", "robot": "robot2", "…": "station kuka-robi2, IP [192,168,100,12], modules *_R2" } ] } ] } ] },
      "libraries": [
        { "name": "Standard", "vendor": "System", "version": "*", "mode": "ensure" },
@@ -2448,8 +2448,8 @@ out/
      "objects": [
        { "order": 1, "name": "E_GrantPolicy", "kind": "dut", "declaration": "codesys/head/DUT/E_GrantPolicy.st", "origin": "template" },
        { "order": 9, "name": "GVL_Cell", "kind": "gvl", "declaration": "codesys/head/GVL/GVL_Cell.st", "origin": "generated" },
-       { "order": 11, "name": "FB_VassRobot", "kind": "pou", "pou_type": "function_block", "language": "ST",
-         "declaration": "codesys/head/POU/FB_VassRobot.st", "implementation": "codesys/head/POU/FB_VassRobot_Body.st", "origin": "template" },
+       { "order": 11, "name": "FB_PlcRobot", "kind": "pou", "pou_type": "function_block", "language": "ST",
+         "declaration": "codesys/head/POU/FB_PlcRobot.st", "implementation": "codesys/head/POU/FB_PlcRobot_Body.st", "origin": "template" },
        { "order": 14, "name": "PLC_PRG", "kind": "pou", "pou_type": "program", "language": "ST", "replace_existing": true,
          "declaration": "codesys/head/POU/PLC_PRG.st", "implementation": "codesys/head/POU/PLC_PRG_Body.st", "origin": "generated" } ],
      "io_mapping_csv": "codesys/head/io_mapping.csv",
@@ -2459,7 +2459,7 @@ out/
        { "op": "add_device", "parent": "Ethernet", "ref": "PN_Controller" }, { "op": "set_device_parameters", "ref": "PN_Controller" },
        { "op": "add_device", "parent": "PN_Controller", "ref": "kuka_robi1" }, { "op": "set_device_parameters", "ref": "kuka_robi1" },
        { "op": "ensure_module", "device": "kuka_robi1", "slot": 1, "module_id": "1", "name": "SafeIO_FDIO64_R1" },
-       { "op": "ensure_module", "device": "kuka_robi1", "slot": 2, "module_id": "7", "name": "VASS_DIO256_R1" },
+       { "op": "ensure_module", "device": "kuka_robi1", "slot": 2, "module_id": "7", "name": "PLC_DIO256_R1" },
        "… robot2 …",
        { "op": "ensure_libraries" }, { "op": "create_objects", "order": "objects[].order" },
        { "op": "configure_tasks" }, { "op": "map_io", "source": "slots[].io (or io_mapping_csv)" },
@@ -2475,9 +2475,9 @@ out/
          "children": [ { "name": "kuka_robi1", "device_id": { "type": 83, "id": "0x019B_0x0301_DIM 2", "version": "1 V8.2" },
            "parameters": [ { "id": 2, "name": "StationName", "value": "'kuka-robi1'" } ],
            "slots": [ { "slot": 1, "name": "SafeIO_FDIO64", "module_id": "1", "io": [ "… same channels, variables GVL_IO.bySafeIn0..7 / bySafeOut0..7 (device side: robot→PLC = %Q) …" ] },
-                      { "slot": 2, "name": "VASS_DIO256", "module_id": "7",
-                        "io": [ { "param_id": 77824, "channel": "Input Data",  "variable": "Application.GVL_IO.aVassInputData" },
-                                { "param_id": 81920, "channel": "Output Data", "variable": "Application.GVL_IO.aVassOutputData" } ] } ] } ] } ] },
+                      { "slot": 2, "name": "PLC_DIO256", "module_id": "7",
+                        "io": [ { "param_id": 77824, "channel": "Input Data",  "variable": "Application.GVL_IO.aPlcInputData" },
+                                { "param_id": 81920, "channel": "Output Data", "variable": "Application.GVL_IO.aPlcOutputData" } ] } ] } ] } ] },
      "libraries": [ { "name": "Standard", "mode": "ensure" }, { "name": "IoDrvProfinetDevice", "version": "4.7.0.0", "mode": "auto" }, "…" ],
      "tasks": [ { "name": "MainTask", "interval": "t#20ms", "priority": 1, "pous": ["PLC_PRG"] },
                 { "name": "Profinet_CommunicationTask", "interval": "t#10ms", "priority": 30, "pous": ["kuka_robi1.CommCycle"] },
@@ -2670,7 +2670,7 @@ Properties:
    - A PLCopen-XML emitter (the `plcopen_xml` flavour) would unlock `import_plcopen_xml` for DUTs and GVLs.
 3. **Generated ST is not compiled in CI.** The ST lint plus the simulator mirror reduce the risk, but the first IDE compile is the real acceptance gate. Specific items to confirm:
    - nested struct-array initializers with TIME/STRING fields
-   - `ARRAY[1..GVL_Cell.N_ROBOTS] OF FB_VassRobot`
+   - `ARRAY[1..GVL_Cell.N_ROBOTS] OF FB_PlcRobot`
    - global constants used as array bounds in a qualified_only GVL
    - CASE with comma labels
 4. **Communication loss detection** relies on inputs dropping to zero or freezing (handled fail-closed by F1 plus the watchdogs). A positive `bCommOK` from the implicit `PNSlave` instance (e.g. `kuka_robi1.xRunning`) or CAA Device Diagnosis is an open point. A heartbeat byte would cost zone capacity (bytes 28-31).
@@ -2679,7 +2679,7 @@ Properties:
 7. **Joint conventions.** URDF radians are converted to KUKA A1..A6 degrees with identity sign/offset by default; the per-robot `joint_sign`/`joint_offset_deg` must be verified for the KR240. This affects visualisation and AtHome, not ordering.
 8. **Zone capacity.** At most 32 zones (one DWORD). Greedy cover is not minimal for ≥3 robots or irregular trees. Optional exact minimisation (Dilworth via matching on the edge poset) is an open point. Third-robot pruning is already on.
 9. **Semantic approximations.** Delay after grants is conservative (W007); Timeout is per op (W006); CheckSafety maps to always-on supervision (W005); `depends_on_joints/positions/robots` and `has_interlock` are ignored (W001–W004, errors under `--strict`).
-10. **VASS field reuse.** wCurrentStep (4-5), params (4-5 PLAN_ID), user words (12-15) and free bytes (28-31) are repurposed. Real KUKA/VW configurations may use them; offsets are configurable. Job number is WORD-LE by default (groot copy), with `byte` mode for the other copy and the real-robot captures (Folge 49274 = 0xC07A suggests byte 3 is a separate field).
+10. **PLC field reuse.** wCurrentStep (4-5), params (4-5 PLAN_ID), user words (12-15) and free bytes (28-31) are repurposed. Real line configurations may use them; offsets are configurable. Job number is WORD-LE by default (groot copy), with `byte` mode for the other copy and the real-robot captures (Folge 49274 = 0xC07A suggests byte 3 is a separate field).
 11. **Infrastructure.** Each robot needs its own CODESYS runtime container (license/demo-mode limits, resources). Each container needs a copied config dir.
 12. **Coupling to bt-core** through a path dependency outside its workspace; API drift in `Document/Tree/Port`. Mitigation: a thin adapter in `xml_tree.rs` plus the cross-check test.
 13. **Device memory.** Constant waypoint tables of about 30 KB per robot in the samples; capped at 4000 per robot by default, with optional decimation.
@@ -2688,4 +2688,4 @@ Properties:
 ---
 
 ### Critical Files for Implementation
-- `groot/profinet-headplc-robot-simulation/codesys-project/kuka-vass-device-simulator/src/FB_VASS` (in the behaviour-tree project)
+- `the simulation project's device-simulator sources` (in the behaviour-tree project)

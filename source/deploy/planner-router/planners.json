@@ -5,7 +5,7 @@
       "agentic_planner/config/robots.yaml": "b543a5f42fdcec67f7ad41d7dfa83678077a97d6820375796ae2e024f1e834bf",
       "agentic_planner/config/obstacles.yaml": "e29d82d058325decdddb8f0e088b1b669b75dcb1794cccf1742cc1adb1e87e86",
       "agentic_planner/cell.yaml": "a9fb83a15ed29e84ad39ec0084707e25f7e3fbdaec4ca99a3bbc80323409eb34",
-      "robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf": "8bae8b8389f0f40d6b7d6921eb3450ee084d067c3ee9ba9f42d59bfc11ae0aa0",
+      "robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf": "8bae8b8389f0f40d6b7d6921eb3450ee084d067c3ee9ba9f42d59bfc11ae0aa0",
       "scene.yaml": "00e018ba18124ce8622e69d7501d9aec4a31b1831332df017f9e55080d80d943"
     },
     "welding_cell_2t": {
@@ -13,7 +13,7 @@
       "agentic_planner/config/robots.yaml": "dd2c0813637f54e643e3aa86faa9c17e462e22aeb6f64eafa557c01610fcfcd4",
       "agentic_planner/config/obstacles.yaml": "e3a323001bcf1036e75739a7876c9c5405adb8687055463f336dc7add04f05c4",
       "agentic_planner/cell.yaml": "05ba691303a2e7bc0040c560570d7665cafb410ef7b52c65b4dd11396401db19",
-      "robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf": "8bae8b8389f0f40d6b7d6921eb3450ee084d067c3ee9ba9f42d59bfc11ae0aa0",
+      "robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf": "8bae8b8389f0f40d6b7d6921eb3450ee084d067c3ee9ba9f42d59bfc11ae0aa0",
       "scene.yaml": "0365415b6a60a6df1cafe2a83b8482346dfcb7ae9a953c7dbb86541828db48f2"
     }
   },
@@ -170,6 +170,7 @@
     {
       "name": "trajgen",
       "kind": "scripted",
+      "unavailable": "trajgen's only sample (welding_cell_2_small) was generated for a robot that has been removed, and its live run needs the sample's scene, also removed (cell planner 06d9418): its plan no longer matches the cell's weld gun. Use umarell_jam or umarell_u3",
       "title": "trajgen (scripted multi-robot generator): its precomputed sample for the cell",
       "from": "plan:trajgen/samples/{cell_id}/expected/plan.json",
       "from_full": "plan:trajgen/samples/{cell_id}/expected_full/plan.json",

@@ -1,5 +1,5 @@
 ; bt2krl sim: merge into KRC/R1/System/$config.dat (fold USER GLOBALS), robot robot1 plan 16#4F80
-; Profile sim. NEVER on a VW KS24 robot: these signals collide with the VW standard.
+; Profile sim. NEVER on the line's production robots: these signals collide with the line's automation standard.
 ;FOLD BT2KRL robot1 16#4F80
    ; PLC -> robot: telegram byte b bit i = $IN[0 + 8b + i + 1]
    SIGNAL BT_C_DRIVES $IN[1] ; [0].0 DrivesOn (level)

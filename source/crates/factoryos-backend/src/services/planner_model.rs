@@ -914,8 +914,8 @@ mod tests {
 
     const SCENE: &str = "name: jam2
 robots:
-- robot_id: kr240__sticktool
-  dressed_urdf: robots/kr240__sticktool/kr240__sticktool.urdf
+- robot_id: kr240__WELDING_GUN
+  dressed_urdf: robots/kr240__WELDING_GUN/kr240__WELDING_GUN.urdf
   position:
     x: 2.5
     y: 0.0
@@ -925,8 +925,8 @@ robots:
   pedestal:
     height_mm: 1000.0
     diameter_mm: 1500.0
-- robot_id: kr240__sticktool_2
-  dressed_urdf: robots/kr240__sticktool/kr240__sticktool.urdf
+- robot_id: kr240__WELDING_GUN_2
+  dressed_urdf: robots/kr240__WELDING_GUN/kr240__WELDING_GUN.urdf
   position:
     x: -2.5
     y: 0.0
@@ -938,7 +938,7 @@ fixtures: []
     const ROBOTS: &str = "robots:
   arms:                     # ROS namespace (ROBOT_NAMESPACE)
     robot1:
-      name: kr240__sticktool
+      name: kr240__WELDING_GUN
       base_position: [2.5, 0, 0]   # world frame (m), from scene
       base_orientation_yaw: 3.141593       # rad, from scene.yaml orientation.a (deg)
       end_effector_link: welding_tcp     # tool frame added at load time
@@ -947,7 +947,7 @@ fixtures: []
       tool_collision:
         mount_link: link_6          # substring of the flange link name
     robot2:
-      name: kr240__sticktool
+      name: kr240__WELDING_GUN
       base_position: [-2.5, 0, 0]   # world frame (m), from scene
       tip_link: link_6   # its parent, from the URDF
       tcp_offset: [0, 0, 0]   # m, in the tip-link frame
@@ -970,15 +970,15 @@ default_collision_margin: 0.05
 robot_link_radius: 0.12
 ";
 
-    /// A cell like jam2: two robots, one on a 1 m pedestal, both dressed with the stick tool
+    /// A cell like jam2: two robots, one on a 1 m pedestal, both dressed with the welding gun
     /// before the Dresser wrote TCP frames (the release's tool declares its TCP).
     fn jam2_like_cell(dir: &Path) -> (PathBuf, ToolCatalogues) {
         let release = dir.join("release");
         write_catalogue(&release, true);
         let cell = dir.join("cells/jam2");
-        let robot_dir = cell.join("robots/kr240__sticktool");
+        let robot_dir = cell.join("robots/kr240__WELDING_GUN");
         std::fs::create_dir_all(&robot_dir).unwrap();
-        std::fs::write(robot_dir.join("kr240__sticktool.urdf"), DRESSED_WITHOUT_TCP).unwrap();
+        std::fs::write(robot_dir.join("kr240__WELDING_GUN.urdf"), DRESSED_WITHOUT_TCP).unwrap();
         std::fs::write(cell.join("scene.yaml"), SCENE).unwrap();
         std::fs::create_dir_all(cell.join("agentic_planner/config")).unwrap();
         std::fs::write(cell.join(ROBOTS_YAML), ROBOTS).unwrap();
@@ -1012,7 +1012,7 @@ robot_link_radius: 0.12
         assert_eq!(robots[1].base, [-2.5, 0.0, 0.0]);
         assert_close(robots[0].tcp.as_ref().unwrap().offset, EXPECTED_TCP);
         assert_close(shared_tcp(&robots).unwrap(), EXPECTED_TCP);
-        assert!(describe(&robots)[0].starts_with("Warning: robot1 (kr240__sticktool): the dressed URDF has no TCP frame"));
+        assert!(describe(&robots)[0].starts_with("Warning: robot1 (kr240__WELDING_GUN): the dressed URDF has no TCP frame"));
 
         apply(&cell, &robots).unwrap();
         let yaml: serde_yaml::Value = serde_yaml::from_str(&std::fs::read_to_string(cell.join(ROBOTS_YAML)).unwrap()).unwrap();
@@ -1080,9 +1080,9 @@ robot_link_radius: 0.12
         let release = dir.path().join("release");
         write_catalogue(&release, true);
         let catalogue = dir.path().join("catalogue");
-        let robot = catalogue.join("urdf-dressed-robots/kr240__sticktool");
+        let robot = catalogue.join("urdf-dressed-robots/kr240__WELDING_GUN");
         std::fs::create_dir_all(&robot).unwrap();
-        std::fs::write(robot.join("kr240__sticktool.urdf"), DRESSED_WITHOUT_TCP).unwrap();
+        std::fs::write(robot.join("kr240__WELDING_GUN.urdf"), DRESSED_WITHOUT_TCP).unwrap();
         std::fs::create_dir_all(catalogue.join("scenes/jam2")).unwrap();
         let scene = catalogue.join("scenes/jam2/scene.yaml");
         std::fs::write(&scene, SCENE.replace("dressed_urdf: robots/", "dressed_urdf: ../../urdf-dressed-robots/")).unwrap();
@@ -1236,13 +1236,13 @@ tool_link_radius: 0.02
     fn prepare_reads_the_tools_sidecar_from_the_catalogue() {
         let dir = TestDir::new();
         let (cell, tools) = jam2_like_cell(dir.path());
-        let tool_dir = dir.path().join("release/urdf-tool-collection/sticktool");
+        let tool_dir = dir.path().join("release/urdf-tool-collection/WELDING_GUN");
         std::fs::write(tool_dir.join(TOOL_SIDECAR), SIDECAR).unwrap();
         std::fs::write(cell.join(OBSTACLES_YAML), format!("{OBSTACLES}tool_link_radius: 0.08\n")).unwrap();
         let robots = read_scene(&cell.join("scene.yaml"), &tools).unwrap();
         let tool = robots[0].tool.as_ref().unwrap();
-        assert_eq!((tool.tool.as_str(), tool.path.clone()), ("sticktool", tool_dir.join(TOOL_SIDECAR)));
-        assert!(describe(&robots).iter().any(|l| l.starts_with("robot2 (kr240__sticktool_2): tool sticktool's planner model from")));
+        assert_eq!((tool.tool.as_str(), tool.path.clone()), ("WELDING_GUN", tool_dir.join(TOOL_SIDECAR)));
+        assert!(describe(&robots).iter().any(|l| l.starts_with("robot2 (kr240__WELDING_GUN_2): tool WELDING_GUN's planner model from")));
         apply(&cell, &robots).unwrap();
         let yaml: serde_yaml::Value = serde_yaml::from_str(&std::fs::read_to_string(cell.join(ROBOTS_YAML)).unwrap()).unwrap();
         assert!(yaml["robots"]["arms"]["robot1"]["tool_collision"]["plates"].is_sequence());
@@ -1285,7 +1285,7 @@ tool_link_radius: 0.02
         assert_eq!((model.model.as_str(), model.path.clone(), model.estimate), ("kr240", model_dir.join(ROBOT_SIDECAR), true));
         assert_eq!(model.joint_acceleration_limits.as_deref(), Some(&[4.0, 4.5, 4.0, 8.0, 8.0, 12.0][..]));
         assert!(
-            describe(&robots).iter().any(|l| l.starts_with("Warning: robot1 (kr240__sticktool): joint_acceleration_limits [4, 4.5, 4, 8, 8, 12] rad/s^2 from robot model kr240's planner model")
+            describe(&robots).iter().any(|l| l.starts_with("Warning: robot1 (kr240__WELDING_GUN): joint_acceleration_limits [4, 4.5, 4, 8, 8, 12] rad/s^2 from robot model kr240's planner model")
                 && l.contains("ESTIMATE")),
             "{:?}",
             describe(&robots)
@@ -1348,19 +1348,14 @@ tool_link_radius: 0.02
         assert!((lo[1].to_degrees() + 140.0).abs() < 1e-3 && (hi[1].to_degrees() + 5.0).abs() < 1e-3, "{lo:?} {hi:?}");
     }
 
-    /// The release catalogue's sticktool sidecar is the one the catalogue's dressed robot gets and
-    /// gives only the weld contact radius (see its comments for the geometry): the converter's
-    /// mesh-fitted tool spheres, tool_link_radius and tool_orientation stay.
+    /// A tool sidecar that gives only the weld contact radius sets collision.tool_contact_radius;
+    /// the converter's mesh-fitted tool spheres, tool_link_radius and tool_orientation stay.
     #[test]
-    fn the_shipped_sticktool_sidecar_sets_only_the_contact_radius() {
-        let catalogue = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/catalogue");
-        let tools = ToolCatalogues::new([catalogue.clone()]);
-        let (name, path) = tools.tool_sidecar("kr240r2900__sticktool").expect("the catalogue sticktool has a planner.yaml");
-        assert_eq!((name.as_str(), path.clone()), ("sticktool", catalogue.join("urdf-tool-collection/sticktool/planner.yaml")));
-        let stick = read_sidecar(&name, &path).unwrap();
-        assert_eq!(stick.tool_contact_radius, Some(0.025));
-        assert_eq!((stick.tool_collision.as_ref(), stick.tool_link_radius, stick.tool_orientation.len()), (None, None, 0));
-        let robots = [robot("robot1", Some(stick.clone())), robot("robot2", Some(stick))];
+    fn a_sidecar_with_only_the_contact_radius_keeps_the_converters_tool_model() {
+        let contact = sidecar("collision:\n  tool_contact_radius: 0.025\n");
+        assert_eq!(contact.tool_contact_radius, Some(0.025));
+        assert_eq!((contact.tool_collision.as_ref(), contact.tool_link_radius, contact.tool_orientation.len()), (None, None, 0));
+        let robots = [robot("robot1", Some(contact.clone())), robot("robot2", Some(contact))];
         let patched = patch_tool_models(ROBOTS_FITTED, &robots);
         let yaml: serde_yaml::Value = serde_yaml::from_str(&patched).unwrap();
         assert_eq!(yaml["collision"]["tool_contact_radius"].as_f64(), Some(0.025), "{patched}");
@@ -1394,7 +1389,7 @@ tool_link_radius: 0.02
         .unwrap();
         let robots = read_scene(&cell.join("scene.yaml"), &tools).unwrap();
         let lines = describe(&robots);
-        assert!(lines.iter().any(|l| l.starts_with("robot1 (kr240__sticktool): joint_velocity_limits [1.8325, 1.7621, 1.8675, 2.3692, 2.2475, 3.593] rad/s from robot model kr240's planner model") && l.ends_with("(datasheet)")), "{lines:?}");
+        assert!(lines.iter().any(|l| l.starts_with("robot1 (kr240__WELDING_GUN): joint_velocity_limits [1.8325, 1.7621, 1.8675, 2.3692, 2.2475, 3.593] rad/s from robot model kr240's planner model") && l.ends_with("(datasheet)")), "{lines:?}");
         assert!(lines.iter().any(|l| l.contains("joint_limits_upper [3.228859, -0.087267, 2.70526, 6.108652, 2.138028, 6.108652] rad") && l.ends_with("(machine.dat)")), "{lines:?}");
         assert!(!lines.iter().any(|l| l.contains("ESTIMATE")), "{lines:?}");
         apply(&cell, &robots).unwrap();
@@ -1406,7 +1401,7 @@ tool_link_radius: 0.02
         let arm = &yaml["robots"]["arms"]["robot1"];
         assert_eq!(arm["joint_limits_upper"][1].as_f64(), Some(-0.087267));
         assert_eq!(arm["joint_velocity_limits"][5].as_f64(), Some(3.593));
-        assert_eq!(arm["name"].as_str(), Some("kr240__sticktool"));
+        assert_eq!(arm["name"].as_str(), Some("kr240__WELDING_GUN"));
         assert_eq!(patch_robot_model_limits(&text, &robots), text, "idempotent");
         assert_eq!(yaml["robots"]["arms"]["robot2"]["joint_limits_lower"][2].as_f64(), Some(-2.094395));
     }

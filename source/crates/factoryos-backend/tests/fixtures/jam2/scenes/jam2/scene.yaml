@@ -2,15 +2,15 @@
 # the copies in this fixtures folder.
 name: jam2
 robots:
-- robot_id: kr240r2900__sticktool
-  dressed_urdf: ../../kr240r2900__sticktool/kr240r2900__sticktool.urdf
-  position: {x: 2.5, y: 0.0, z: 0.0}
+- robot_id: kr240r2900__WELDING_GUN
+  dressed_urdf: ../../kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
+  position: {x: 2.61, y: 0.0, z: 0.0}
   orientation: {a: 180.0, b: 0.0, c: 0.0}
   home_pose_deg: [45.0, -90.0, 90.0, 0.0, 0.0, 0.0]
   pedestal: {height_mm: 1000.0, diameter_mm: 1500.0}
-- robot_id: kr240r2900__sticktool_2
-  dressed_urdf: ../../kr240r2900__sticktool/kr240r2900__sticktool.urdf
-  position: {x: -2.5, y: 0.0, z: 0.0}
+- robot_id: kr240r2900__WELDING_GUN_2
+  dressed_urdf: ../../kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
+  position: {x: -2.61, y: 0.0, z: 0.0}
   orientation: {a: 0.0, b: 0.0, c: 0.0}
   home_pose_deg: [45.0, -90.0, 90.0, 0.0, 0.0, 0.0]
   pedestal: {height_mm: 1000.0, diameter_mm: 1500.0}

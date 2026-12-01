@@ -15,7 +15,7 @@ You are an automation engineer agent with access to a CODESYS MCP server (CODESY
 2. Confirm the CODESYS version and that the scripting engine is available.
 3. Check the prerequisites below are installed in the device repository (search by the DeviceIDs). If the PN device description (type 83) is missing, STOP and ask the human to run the manual step.
 
-- `gsdml`: profinet-headplc-robot-simulation/codesys-project/kuka-vass-device-simulator/gsdml/GSDML-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030.xml -> `(81, 'GSDML-019B-0301-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030 - DIM 2', 'V8.2 - HW 1')`
+- `gsdml`: gsdml/GSDML-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030.xml -> `(81, 'GSDML-019B-0301-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030 - DIM 2', 'V8.2 - HW 1')`
 - `pn_device_desc`: Tools > Miscellaneous > Generate PROFINET Device from GSDML (select the KUKA GSDML, DAP 'DIM 2' VKRC nexxt Device V8.2); not scriptable -> `(83, '0x019B_0x0301_DIM 2', '1 V8.2')`
 
 ## 1. Capability mapping
@@ -57,7 +57,7 @@ pnc = proj.find('PN_Controller', True)[0]
 pnc.add('kuka_robi1', 81, 'GSDML-019B-0301-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030 - DIM 2', 'V8.2 - HW 1')
 # modules: plug into the empty slot children of the KUKA device (module id is the last argument)
 # parameters: for c in node.connectors: for p in c.host_parameters: if p.id == 512: ...
-# io mapping: p.io_mapping.variable = 'Application.GVL_IO.aVassInputData_R1'
+# io mapping: p.io_mapping.variable = 'Application.GVL_IO.aPlcInputData_R1'
 app = proj.find('Application', True)[0]
 gvl = app.create_gvl('GVL_Cell'); gvl.textual_declaration.replace(open(r'...GVL_Cell.st').read())
 fb = app.create_pou('FB_Cell', PouType.FunctionBlock)

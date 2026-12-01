@@ -18,9 +18,6 @@ mod activity;
 mod authz;
 mod bus;
 mod config_store;
-/// The internal deployment's defaults; not in the public export (every use has a fallback without it).
-#[cfg(feature = "internal")]
-mod internal;
 mod origin_verify;
 mod paths;
 mod chat_ws;

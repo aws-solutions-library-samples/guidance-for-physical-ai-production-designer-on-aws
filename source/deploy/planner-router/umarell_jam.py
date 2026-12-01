@@ -40,8 +40,8 @@ admin's workspace only; `bundle`, a test import, `aws s3 cp`: catalogue_cache.pu
 hand. A failed save never fails the job.
 
 The plain umarell commit (--umarell of umarell_jam; JAM_BASES, in this order): FACTORY_OS_JAM_UMARELL, else
-<umarell>-8a02db9 (a public install: deploy/umarell-jam.pin, fetch-umarell.sh --jam), else <umarell>-76ea13a (the
-internal servers: deploy/umarell-jam-base.txt), else <umarell>-base or the checkout itself when that is one of them
+<umarell>-8a02db9 or <umarell>-3acc7ca (a public install: deploy/umarell-jam.pin, fetch-umarell.sh --jam), else
+<umarell>-76ea13a (the internal servers: deploy/umarell-jam-base.txt), else <umarell>-base or the checkout itself when that is one of them
 (umarell_u3.base_of); none: umarell_jam is called without --umarell (its own default, else its exit 4). Its component
 cache is per base (the planner revision is in every key), and so is the catalogue prefix it pulls from and saves to
 (catalogue_cache.jam_prefix: 76ea13a the flat catalogue/umarell-jam-cache/, 8a02db9 catalogue/umarell-jam-cache/8a02db9/).
@@ -88,6 +88,9 @@ import umarell_u3 as U  # noqa: E402
 # this order when several are installed: the public 8a02db9 (deploy/umarell-jam.pin), 76ea13a (the internal servers'
 # deploy/umarell-jam-base.txt archive, fix set v8).
 JAM_BASES = ("8a02db9", "76ea13a")
+# The folder names fetch-umarell.sh --jam gives a base (<umarell>-<the pin's first 7 hex digits>) besides its own:
+# the public 8a02db9's tree is on GitHub as 3acc7ca now (deploy/umarell-jam.pin), the same layout (base_of: 8a02db9).
+JAM_DIRS = {"8a02db9": ("8a02db9", "3acc7ca"), "76ea13a": ("76ea13a",)}
 JAM_BASE = JAM_BASES[0]                               # the default base (no plain umarell found, no patched copy yet)
 COMPONENTS = "components"                             # the component cache in --root
 CACHE_PREFIX = CC.JAM_PREFIX                          # catalogue/umarell-jam-cache/ (76ea13a's; per base: CC.jam_prefix)
@@ -108,7 +111,8 @@ def jam_source(umarell: Path) -> Path | None:
     over = os.environ.get("FACTORY_OS_JAM_UMARELL", "").strip()
     if over:
         return Path(over).resolve() if (Path(over) / "agents").is_dir() else None
-    for cand in [umarell.with_name(f"{umarell.name}-{b}") for b in JAM_BASES] + [U.u3_source(umarell)]:
+    dirs = [d for b in JAM_BASES for d in JAM_DIRS.get(b, (b,))]
+    for cand in [umarell.with_name(f"{umarell.name}-{d}") for d in dirs] + [U.u3_source(umarell)]:
         if (cand / "agents").is_dir() and U.base_of(cand) in JAM_BASES:
             return cand.resolve()
     return None

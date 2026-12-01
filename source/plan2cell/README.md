@@ -3,7 +3,7 @@
 plan2cell turns the behaviour trees produced by the FactoryOS planner (umarell, driven by
 factoryos-orchestrator) into the code that runs a robot cell, and lets you look at and execute
 those trees. One build produces, from one plan:
-- **head-PLC code** that coordinates the robots over VASS / PROFINET (CODESYS Structured Text),
+- **head-PLC code** that coordinates the robots over PROFINET (CODESYS Structured Text),
   plus a simulator project per robot and a full description of the CODESYS projects;
 - **KUKA KRL robot programs** (KSS 8.x) that implement the robot side of the same protocol;
 - the two **consistent by construction**: one PLAN_ID, one protocol profile, one zone map.
@@ -28,7 +28,7 @@ One Cargo workspace (`Cargo.toml` at the root, toolchain pinned in `rust-toolcha
 | [`crates/plan2cell-cli`](crates/plan2cell-cli) | The `plan2cell` command: `build`, `check`, `zones`, `explain`, `simulate`, `config`, `options`, `mcp`. |
 | [`crates/plan2cell-mcp`](crates/plan2cell-mcp) | The pipeline as MCP tools, over stdio and streamable HTTP ([`docs/MCP.md`](docs/MCP.md)). |
 | [`crates/bt2plc`](crates/bt2plc/README.md) | Head-PLC generator (CODESYS), robot simulators, project/hardware manifests, trust type check and co-simulation. Design: [`crates/bt2plc/docs/`](crates/bt2plc/docs). |
-| [`crates/bt2krl`](crates/bt2krl/README.md) | KUKA KRL generator, profiles `sim` and `vw-ks24`. User guide: [`crates/bt2krl/docs/USER_GUIDE.md`](crates/bt2krl/docs/USER_GUIDE.md). |
+| [`crates/bt2krl`](crates/bt2krl/README.md) | KUKA KRL generator, profiles `sim` and `techpkg`. User guide: [`crates/bt2krl/docs/USER_GUIDE.md`](crates/bt2krl/docs/USER_GUIDE.md). |
 | [`crates/bt-core`](crates/bt-core) | BehaviorTree.CPP model (XML), builtin node manifest, Groot layout. Used by bt2plc for XML input and by btgui. |
 | [`crates/bt-exec`](crates/bt-exec) | A BT.CPP v4 interpreter that records every status transition. |
 | [`crates/bt-cell`](crates/bt-cell) | factoryos cell plans on bt-exec: plan parsing, motion schedule, cell leaves. |
@@ -72,7 +72,7 @@ plan2cell config                                          the default plan2cell.
 plan2cell options  [--json]                               PLC dialects, robot languages, profiles, defaults
 plan2cell mcp      --stdio | --http ADDR [--root DIR] [--allow-write] [--token T]
 
-options: --profile sim|vw-ks24   --plc codesys|none   --robot-sim/--no-robot-sim
+options: --profile sim|techpkg   --plc codesys|none   --robot-sim/--no-robot-sim
          --krl/--no-krl   --krl-robots ns,..   --no-check   --strict   --blackboard FILE
          --plc-dialect codesys|twincat3|tia-scl|plcopen-xml|rockwell-l5x
          --robot-language krl|rapid|urscript|karel|inform   --krl-e-axes-default none
@@ -87,7 +87,7 @@ trust-platform dependencies pin another zenoh than the backend's). Two commands 
 - `plan2cell options --json` prints `plan2cell/options@1`:
   - `plc_dialects`, generated from bt2plc's `Flavour` (`implemented` is `Flavour::implemented()`: only `codesys`);
   - `robot_languages`: `krl` (implemented), and `rapid`, `urscript`, `karel`, `inform` (planned);
-  - `profiles` (`sim`, `vw-ks24`) and `job_numbers` (`word_le`, `byte`), each `{id, label, implemented, description}`;
+  - `profiles` (`sim`, `techpkg`) and `job_numbers` (`word_le`, `byte`), each `{id, label, implemented, description}`;
   - `defaults`: `profile`, `plc_dialect`, `robot_language`, `robot_sim`, `krl`, `st_check`, `strict`, `job_number`, `opcua_symbols`;
   - `st_check_available` and `sim_available`: the features of this binary.
 - `plan2cell build <plan> -c plan2cell.toml -o DIR --json` writes the build as without `--json`,
@@ -135,11 +135,11 @@ What to build:
 | Everything for the docker simulation | (defaults: `--profile sim`, CODESYS, robot simulators, KRL) |
 | Head PLC only | `--no-krl` |
 | Robot programs only | `--plc none` (the plan outputs they come from are still written) |
-| Real VW KS24 robots | `--profile vw-ks24` (head and robots switch together; no simulators, no blind homing) |
+| The line's production robots | `--profile techpkg` (head and robots switch together; no simulators, no blind homing) |
 | Some robots only | `--krl-robots robot1,robot3` |
 
-`--profile` drives both sides: with `vw-ks24` the build sets the 8-bit job number and the 16-zone
-limit, never puts PLAN_ID on bytes the VW standard uses, takes the zone -> interlock map from
+`--profile` drives both sides: with `techpkg` the build sets the 8-bit job number and the 16-zone
+limit, never puts PLAN_ID on bytes the line's automation standard uses, takes the zone -> interlock map from
 `[[plc.robot]] interlocks` for both the head and the KRL, and says in `BUILD.md` what it adjusted.
 
 Exit codes are those of bt2plc / bt2krl: 0 ok, 1 plan rejected, 2 usage, 3 config, 4 I/O,
@@ -162,7 +162,7 @@ krl = true
 [[plc.robot]]
 ns = "robot1"
 
-[krl]                   # exactly bt2krl.toml: output, motion, sim, vw_ks24
+[krl]                   # exactly bt2krl.toml: output, motion, sim, techpkg
 [[krl.robot]]
 ns = "robot1"
 e_axes = "none"         # required per robot when KRL is built
@@ -201,7 +201,7 @@ Deploy order, open items, agent prompt (`/cell-up`), troubleshooting and teardow
 [`docs/CELL.md`](docs/CELL.md). The same per-workspace cell can also run on EKS (preview, beside EC2): the PLC and the KUKA VCs as Linux
 containers on a PROFINET overlay (Multus + VXLAN across the nodes), the IDE as a Windows container, chosen per cell
 (`runtime: eks`): [`infra/eks/README.md`](infra/eks/README.md). With `-c liveViewer=true` the stack adds a FactoryOS viewer that shows the
-running cell live (KUKA joints over vass-io Zenoh, head PLC state over OPC UA, read-only), behind the
+running cell live (KUKA joints over Zenoh, head PLC state over OPC UA, read-only), behind the
 FactoryOS edge as workspace `plan2cell-live`: [Live visualisation](docs/CELL.md#live-visualisation-factoryos-viewer). Not yet deployed or run against a real CODESYS.
 
 ## How a behaviour tree becomes PLC and robot code
@@ -251,7 +251,7 @@ A tag also creates a GitLab Release. Setup and details: [`ci/README.md`](ci/READ
 | Area | State |
 |---|---|
 | CODESYS head PLC + robot simulators | Type-checked with trust and co-simulated: the welding cell runs 2 cycles at 64.7 s against a 64.3 s plan with every dependency respected; abort -> recovery and permit overflow are tested. The first real CODESYS build through MCP is still open. |
-| KUKA KRL robot programs | Profiles `sim` and `vw-ks24`, PTP motion (spline refused: unverified on KSS 8.2). Strict validator, IR round trip, co-simulation against the generated head PLC in both profiles. Not yet run on a controller. |
+| KUKA KRL robot programs | Profiles `sim` and `techpkg`, PTP motion (spline refused: unverified on KSS 8.2). Strict validator, IR round trip, co-simulation against the generated head PLC in both profiles. Not yet run on a controller. |
 | MCP server | stdio and streamable HTTP, sandboxed to a root directory, bearer token for network use. |
 | btgui | Viewer and step executor for BT.CPP trees and factoryos plans. |
 | TwinCAT 3, Siemens TIA SCL, PLCopen XML, Rockwell L5X | Planned (`bt2plc --flavour` exits 5). |
@@ -259,7 +259,7 @@ A tag also creates a GitLab Release. Setup and details: [`ci/README.md`](ci/READ
 ## Related projects
 
 - **factoryos-orchestrator / umarell planner:** produces the behaviour-tree plans (input).
-- **profinet-headplc-robot-simulation:** the CODESYS head-PLC <-> KUKA VASS PROFINET simulation the
+- **profinet-headplc-robot-simulation:** the CODESYS head-PLC <-> KUKA PROFINET simulation the
   templates and hardware configuration are derived from.
-- **robotic-cell-code-runner:** the VW KS24 robot exports and krl-runner's KRL parser that bt2krl's
+- **robotic-cell-code-runner:** the production line's robot exports and krl-runner's KRL parser that bt2krl's
   checks are built on (read-only references).

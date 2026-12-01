@@ -678,8 +678,8 @@ fn map_endpoint(w: &Wiring, endpoint: &str) -> String {
 
 /// The live bridge's config: `template` with `[opcua] endpoint` and every `[[robot]] endpoint`
 /// mapped through `[address_map]`. An EKS network (its `profinet.head`): the head's endpoint on the
-/// network's head address, and one `[[robot]]` per KUKA VC of the wiring (robotN: its KLI's vass-io,
-/// controller 1 of its own pod), the template's entry of that robot (or its first) for the rest; the
+/// network's head address, and one `[[robot]]` per KUKA VC of the wiring (robotN: its KLI's PLC I/O
+/// endpoint, controller 1 of its own pod), the template's entry of that robot (or its first) for the rest; the
 /// template is the EC2 cell's two robots on 192.168.100.x.
 pub fn render_bridge_toml(w: &Wiring, template: &str) -> anyhow::Result<String> {
     let mut doc: toml::Table = template.parse().context("the fos-live-bridge.toml template is not valid TOML")?;
@@ -739,7 +739,7 @@ pub fn render_bridge_toml(w: &Wiring, template: &str) -> anyhow::Result<String> 
 /// cell's live capabilities, from the components of the top level's network: `live.head.exec`
 /// turns OPC UA off and reads the head's `watch` over `[exec] head`, `live.head.opcua` keeps the
 /// builtin head's OPC UA endpoint; `live.robot.exec` gives one `[[robot]] source = "exec"` per hook
-/// robot, `live.robot.vass-zenoh` the builtin robots' Zenoh endpoints. Without a head source OPC UA
+/// robot, `live.robot.plc-zenoh` the builtin robots' Zenoh endpoints. Without a head source OPC UA
 /// is off; without a robot source there is no `[[robot]]`. The template's entry of a robot (or its
 /// first) gives the rest, as [`render_bridge_toml`] does.
 pub fn render_hook_bridge_toml(w: &Wiring, template: &str, capabilities: &[String]) -> anyhow::Result<String> {
@@ -797,7 +797,7 @@ pub fn render_hook_bridge_toml(w: &Wiring, template: &str, capabilities: &[Strin
             t.insert("container".into(), V::String(container));
             t.insert("argv".into(), argv());
             robots.push(V::Table(t));
-        } else if has("live.robot.vass-zenoh") && !r.hook()
+        } else if has("live.robot.plc-zenoh") && !r.hook()
             && let Some(endpoint) = r.endpoints.get("zenoh").filter(|e| e.starts_with("tcp/"))
         {
             let mut t = base(ns);

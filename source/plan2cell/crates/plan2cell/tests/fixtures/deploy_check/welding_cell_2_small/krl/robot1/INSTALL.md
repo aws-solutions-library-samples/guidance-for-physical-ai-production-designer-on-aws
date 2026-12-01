@@ -5,18 +5,18 @@ The KRL and the head PLC must come from the same bt2plc run: any change of the p
 blackboard, the bt2plc config or the bt2plc version changes PLAN_ID, and the production Folge then
 refuses to start (error 16#0103).
 
-## Never install this on a VW KS24 robot
+## Never install this on the line's production robots
 
-Profile `sim` uses the bt2plc simulator telegram. On the VW KS24 robots every one of its fields
-collides with signals the VW programs already use:
+Profile `sim` uses the bt2plc simulator telegram. On the line's production robots every one of its fields
+collides with signals the line's programs already use:
 - step `$OUT[33..48]`: Fertigmeldung (A33-36), Typinfo (A37-39), `$COLL_ALARM` (A40), interlocks A41-48;
 - PLAN_ID `$IN[33..48]`: Fertigmeldung acknowledge, partner interlock releases E41-48;
-- REQUEST `$OUT[225..256]`: `VW_FEH_BIN_A` (A225-232), `Fzg_Typ_SPS` (A233-240);
+- REQUEST `$OUT[225..256]`: `TP_FEH_BIN_A` (A225-232), `Fzg_Typ_SPS` (A233-240);
 - GRANT bit 31 `$IN[128]`: used on all 8 exported robots;
 - bytes 0-3: `PRG_NR` E1-8, `SRB` E9, `$DRIVES_ON` E10, status A9-A24 and the PROFINET driver bits.
 
-Use profile `vw-ks24` for those robots. Targets of `sim`: a plain KSS 8.x controller (OfficeLite, a
-test robot without the VW package) and the bt2plc co-simulation.
+Use profile `techpkg` for those robots. Targets of `sim`: a plain KSS 8.x controller (OfficeLite, a
+test robot without the tech package) and the bt2plc co-simulation.
 
 ## Files
 

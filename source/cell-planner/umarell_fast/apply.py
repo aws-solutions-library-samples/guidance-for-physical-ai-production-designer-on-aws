@@ -53,18 +53,18 @@ Steps:
    ``--upstream-fixes-set v7`` (default 2026-10-27 .. 2026-10-28, base 76ea13a) = v6 + 24 voxel boundary inward, 25
    near-weld refinement (converter ``--refine-points``), 26 trajectory index race.
    ``--upstream-fixes-set v6`` (default 2026-10-23 .. 2026-10-27, base 76ea13a) = 04v3 hull backstop, 22v2 no workpiece dip,
-   20v2 driver continuous, 23v2 commanded acceleration, 21v5 VASS interlocks (umarell 76ea13a ported 01-03, 05-19
+   20v2 driver continuous, 23v2 commanded acceleration, 21v5 PLC interlocks (umarell 76ea13a ported 01-03, 05-19
    and the link-sphere part of 04v2: docs/upstream/patches_76ea13a/series.txt). A missing patch file is reported by
    name before anything is copied.
    Old base eccb1bc: ``--upstream-fixes-set v5`` (default 2026-10-18 .. 2026-10-23, round 4) = v4 with 21 v3
-   (21_vass_interlocks.diff is now 21 v4: the executor / PLC liveness fixes, the fast zone derivation with the exact
+   (21_plc_interlocks.diff is now 21 v4: the executor / PLC liveness fixes, the fast zone derivation with the exact
    pair re-ordering, splices on the joint_trajectory_controller's clock, the dropped-goal fix) + 23 commanded
    acceleration (TOPP-RA legs timed so that fix 20's driver command stays within the acceleration limits).
-   ``--upstream-fixes-set v4r3`` = set v4 exactly as shipped in round 3 (21 v2, ``21v2_vass_interlocks.diff``);
+   ``--upstream-fixes-set v4r3`` = set v4 exactly as shipped in round 3 (21 v2, ``21v2_plc_interlocks.diff``);
    destination ``repo_<V>_fix_v4r3``.
    ``--upstream-fixes-set v4`` (default 2026-10-17 .. 2026-10-18, round 3) = v3 + 20 driver continuous (velocities /
-   accelerations forwarded, simulators interpolate like joint_trajectory_controller), 21 VASS interlocks over zenoh
-   (zone derivation, PLC emulator, supervised legs; default OFF: robots.yaml ``vass:`` / ``UMARELL_VASS_*``), 22 no
+   accelerations forwarded, simulators interpolate like joint_trajectory_controller), 21 PLC interlocks over zenoh
+   (zone derivation, PLC emulator, supervised legs; default OFF: robots.yaml ``plc_interlock:`` / ``UMARELL_PLC_*``), 22 no
    workpiece dip (tool hulls / spheres never inside a workpiece or fixture box except the weld contact). 21 needs
    ``eclipse-zenoh`` in the interpreter for the bus (it falls back to an in-process bus without it).
    ``--upstream-fixes-set v3`` = v2 + 16 replan start gap, 17 blocked lift-off drag,
@@ -133,16 +133,16 @@ UPSTREAM_FIX_SETS["v2"] = UPSTREAM_FIX_SETS["v1"] + (
 UPSTREAM_FIX_SETS["v3"] = UPSTREAM_FIX_SETS["v2"] + (
     "16_replan_start_gap", "17_blocked_liftoff_drag", "18v2_spline_leaves_validated_path", "19_home_liftoff_blocked")
 UPSTREAM_FIX_SETS["v4"] = UPSTREAM_FIX_SETS["v3"] + (
-    "20_driver_continuous", "21_vass_interlocks", "22_no_workpiece_dip")  # 21 needs 20 (robot_agent.py)
-# round 4 (2026-10-18, INTEGRATE): 21_vass_interlocks.diff is 21 v3 (U21FIX executor / PLC + DERIVE derivation + the
+    "20_driver_continuous", "21_plc_interlocks", "22_no_workpiece_dip")  # 21 needs 20 (robot_agent.py)
+# round 4 (2026-10-18, INTEGRATE): 21_plc_interlocks.diff is 21 v3 (U21FIX executor / PLC + DERIVE derivation + the
 # ROS track's JTC-clock splice); v4r3 = set v4 as shipped in round 3 (21 v2); v5 = v4 (with 21 v3) + 23
 UPSTREAM_FIX_SETS["v4r3"] = UPSTREAM_FIX_SETS["v3"] + (
-    "20_driver_continuous", "21v2_vass_interlocks", "22_no_workpiece_dip")
+    "20_driver_continuous", "21v2_plc_interlocks", "22_no_workpiece_dip")
 UPSTREAM_FIX_SETS["v5"] = UPSTREAM_FIX_SETS["v4"] + ("23_commanded_acceleration",)  # 23 needs 20 (fjt_trajectory)
 # 2026-10-23: base 76ea13a (umarell ported 01-03, 05-19 and 04v2's link spheres); only what is still missing,
 # rebased: docs/upstream/patches_76ea13a/series.txt
 UPSTREAM_FIX_SETS["v6"] = ("04v3_hull_backstop", "22v2_no_workpiece_dip", "20v2_driver_continuous",
-                           "23v2_commanded_acceleration", "21v5_vass_interlocks")
+                           "23v2_commanded_acceleration", "21v5_plc_interlocks")
 # 2026-10-27: v7 = v6 + 24 voxel faces on a grid plane go inward, 25 near-weld refinement (converter
 # --refine-points), 26 trajectory_index.json store race
 UPSTREAM_FIX_SETS["v7"] = UPSTREAM_FIX_SETS["v6"] + ("24_voxel_boundary_inward", "25_near_weld_refinement",
@@ -152,7 +152,7 @@ UPSTREAM_FIX_SETS["v8"] = UPSTREAM_FIX_SETS["v7"] + ("27_hermite_rest_ends",)   
 # 2026-11-04: base dc60669 (= patches_dc60669/series.txt): v8 rebased; 22, 24, 25 re-done on dc60669's tool_contact
 # boxes / exact voxel test / --weld-targets converter, 26 dropped (dc60669 fixed the index race its own way)
 UPSTREAM_FIX_SETS["v9"] = ("04v3_hull_backstop", "22v3_no_workpiece_dip", "20v2_driver_continuous",
-                           "23v2_commanded_acceleration", "21v5_vass_interlocks", "24v2_voxel_boundary_inward",
+                           "23v2_commanded_acceleration", "21v5_plc_interlocks", "24v2_voxel_boundary_inward",
                            "25v2_near_weld_refinement", "27_hermite_rest_ends")
 # 2026-11-05: base 08d5a39 (= patches_08d5a39/series.txt): v9 rebased, same patches and order; 22v3 adjusted (the
 # compiled box kernel of 13d446b knows only upstream's blanket tool_contact exemption: not used under the workpiece rule)

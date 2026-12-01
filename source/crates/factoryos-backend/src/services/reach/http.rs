@@ -301,12 +301,12 @@ mod tests {
         let (root, o) = scene_paths::tests::host("write-as");
         let cell = o.cells.as_ref().unwrap().join("jam2");
         let mut scene: SceneFile = serde_yaml::from_str(
-            "robots:\n- robot_id: r\n  dressed_urdf: robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf\n  position: {x: 0, y: 0, z: 0}\n\
+            "robots:\n- robot_id: r\n  dressed_urdf: robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf\n  position: {x: 0, y: 0, z: 0}\n\
              fixtures:\n- id: bug_cube\n  urdf: fixtures/bug_cube/bug_cube.urdf\n  position: {x: 0, y: 0, z: 0}\n",
         )
         .unwrap();
         scene_paths::to_originals(&mut scene, &cell, &o.scenes_dir().join("scene-fit"), &o);
-        assert_eq!(scene.robots[0].dressed_urdf, "../../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf");
+        assert_eq!(scene.robots[0].dressed_urdf, "../../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf");
         assert_eq!(scene.fixtures[0].urdf, o.products.join("bug_cube/bug_cube.urdf").display().to_string());
         std::fs::remove_dir_all(&root).ok();
     }

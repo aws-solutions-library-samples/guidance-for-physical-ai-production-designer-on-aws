@@ -537,7 +537,8 @@ pub fn extract_fold_comments(src: &str) -> Vec<(usize, String)> {
             motion_index += 1;
         }
 
-        if trimmed.contains("VCOMMENT") || trimmed.contains("VW_COMMENT") {
+        // VCOMMENT folds and the tech packages' own `<PREFIX>_COMMENT` folds (e.g. TP_COMMENT).
+        if trimmed.contains("VCOMMENT") || trimmed.contains("_COMMENT") {
             if let Some(start) = trimmed.find("2:") {
                 let rest = &trimmed[start + 2..];
                 let end = rest.find(',').unwrap_or(rest.len());
@@ -836,4 +837,17 @@ fn parse_anin(line: &str) -> Option<IoOperation> {
         signal_name: tokens.get(1).map(|s| s.to_string()),
         context: line.trim().to_string(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::extract_fold_comments;
+
+    #[test]
+    fn fold_comments_of_vcomment_and_tech_package_folds() {
+        let src = ";FOLD PTP P1 Vel=100 % PDAT1 Tool[1] Base[0];%{PE}%R 8.3.31,%MKUKATPBASIS,%CMOVE,%VPTP,%P 1:PTP, 2:P1\n\
+                   ;FOLD VCOMMENT ;%{PE}%MKUKATPBASIS,%CCOMMENT,%VNORMAL,%P 2:approach part, 3:\n\
+                   ;FOLD TP_COMMENT ;%{PE}%MKUKATPBASIS,%CCOMMENT,%VNORMAL,%P 2:close gun, 3:\n";
+        assert_eq!(extract_fold_comments(src), [(1, "approach part".to_owned()), (1, "close gun".to_owned())]);
+    }
 }

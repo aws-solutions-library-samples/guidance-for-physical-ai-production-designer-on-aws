@@ -225,9 +225,9 @@
 @@ -139,7 +139,7 @@
  
  def _exact_points(task: dict, traj: list) -> bool:
-     """A VASS re-timed goal whose points carry exact velocities and accelerations."""
--    return bool(task.get("vass")) and bool(traj) and all(
-+    return bool(task.get("vass") or task.get("controller_exact")) and bool(traj) and all(
+     """A PLC re-timed goal whose points carry exact velocities and accelerations."""
+-    return bool(task.get("plc_interlock")) and bool(traj) and all(
++    return bool(task.get("plc_interlock") or task.get("controller_exact")) and bool(traj) and all(
          p.get("velocities") is not None and p.get("accelerations") is not None for p in traj)
  
  

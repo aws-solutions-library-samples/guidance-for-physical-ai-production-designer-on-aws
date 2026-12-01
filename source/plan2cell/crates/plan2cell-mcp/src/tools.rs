@@ -61,8 +61,9 @@ pub struct ConfigArg {
 pub enum ProfileArg {
     /// bt2plc simulator telegram (docker simulation, OfficeLite, test robots).
     Sim,
-    /// Real VW KS24 robots: VW Folge handshake and robot interlocks.
-    VwKs24,
+    /// The line's production robots: the tech package's Folge handshake and robot interlocks.
+    #[serde(rename = "techpkg")]
+    TechPkg,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, JsonSchema)]
@@ -243,7 +244,7 @@ fn options(cfg: &BuildConfig, a: &OptionsArg) -> BuildOptions {
     if let Some(p) = a.profile {
         o.profile = match p {
             ProfileArg::Sim => Profile::Sim,
-            ProfileArg::VwKs24 => Profile::VwKs24,
+            ProfileArg::TechPkg => Profile::TechPkg,
         };
     }
     if let Some(p) = a.plc {
@@ -576,7 +577,7 @@ impl ServerHandler for Plan2cellServer {
              KUKA KRL robot programs that work together. Plans and configs are files under the \
              server root (see plan2cell_list_files) or inline text. Start with plan2cell_zones to see \
              the interlock zones, plan2cell_check to validate, plan2cell_build to generate. Profile \
-             'sim' targets the docker simulation; 'vw-ks24' real VW KS24 robots. Generated code \
+             'sim' targets the docker simulation; 'techpkg' the line's production robots. Generated code \
              is not safety-rated and not yet tested on a controller: read each robot's INSTALL.md.",
         )
     }

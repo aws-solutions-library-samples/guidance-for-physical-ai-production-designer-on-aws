@@ -74,24 +74,24 @@ pub fn io_mapping_csv(plan: &CellPlan, _cfg: &Config, p: &PlcProject) -> String 
                 out_desc
             );
         }
-        let dio = format!("VASS_DIO256{sfx}");
+        let dio = format!("PLC_DIO256{sfx}");
         if head {
             let _ = writeln!(
                 o,
-                "Application.GVL_IO.aVassInputData{sfx},Inputs,,VASS status from robot,,{dio}"
+                "Application.GVL_IO.aPlcInputData{sfx},Inputs,,PLC status from robot,,{dio}"
             );
             let _ = writeln!(
                 o,
-                "Application.GVL_IO.aVassOutputData{sfx},Outputs,,VASS commands to robot,,{dio}"
+                "Application.GVL_IO.aPlcOutputData{sfx},Outputs,,PLC commands to robot,,{dio}"
             );
         } else {
             let _ = writeln!(
                 o,
-                "Application.GVL_IO.aVassOutputData,Output Data,,VASS commands from head PLC,,{dio}"
+                "Application.GVL_IO.aPlcOutputData,Output Data,,PLC commands from head PLC,,{dio}"
             );
             let _ = writeln!(
                 o,
-                "Application.GVL_IO.aVassInputData,Input Data,,VASS status to head PLC,,{dio}"
+                "Application.GVL_IO.aPlcInputData,Input Data,,PLC status to head PLC,,{dio}"
             );
         }
     }

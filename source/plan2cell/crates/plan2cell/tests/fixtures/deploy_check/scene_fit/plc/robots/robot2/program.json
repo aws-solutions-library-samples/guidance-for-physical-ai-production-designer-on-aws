@@ -29,7 +29,7 @@
     "permit_bit": 31,
     "handshake": "4-phase: step := k; REQUEST := mask; wait GRANT&mask = mask; [delay] move; hold; REQUEST := 0; wait GRANT&mask = 0",
     "grant_policy": "planned",
-    "profile": "vw-ks24",
+    "profile": "techpkg",
     "job_number": "byte",
     "error_codes": {
       "unknown_folge": 257,

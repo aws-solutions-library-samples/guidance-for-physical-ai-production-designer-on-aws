@@ -42,29 +42,32 @@ pub enum Profile {
     /// The bt2plc device-simulator telegram (docker simulation, OfficeLite, test robots).
     #[default]
     Sim,
-    /// Real VW KS24 robots (KSS 8.2, TPVW 8.1.8): VW Folge handshake and robot interlocks.
-    VwKs24,
+    /// The line's production robots (KSS 8.2, tech package 8.1.8): the tech package's Folge
+    /// handshake and robot interlocks.
+    #[serde(rename = "techpkg")]
+    #[value(name = "techpkg")]
+    TechPkg,
 }
 
 impl Profile {
     pub fn name(self) -> &'static str {
         match self {
             Profile::Sim => "sim",
-            Profile::VwKs24 => "vw-ks24",
+            Profile::TechPkg => "techpkg",
         }
     }
 
     fn plc(self) -> bt2plc::config::Profile {
         match self {
             Profile::Sim => bt2plc::config::Profile::Sim,
-            Profile::VwKs24 => bt2plc::config::Profile::VwKs24,
+            Profile::TechPkg => bt2plc::config::Profile::TechPkg,
         }
     }
 
     fn krl(self) -> bt2krl::Profile {
         match self {
             Profile::Sim => bt2krl::Profile::Sim,
-            Profile::VwKs24 => bt2krl::Profile::VwKs24,
+            Profile::TechPkg => bt2krl::Profile::TechPkg,
         }
     }
 }
@@ -244,43 +247,42 @@ pub fn effective_unchecked(cfg: &BuildConfig, opts: &BuildOptions) -> Result<Eff
     if !opts.robot_sim || opts.plc == PlcTarget::None {
         plc.robot_sim.enabled = false;
     }
-    if opts.profile == Profile::VwKs24 {
+    if opts.profile == Profile::TechPkg {
+        let p = opts.profile.name();
         if plc.cell.job_number != bt2plc::config::JobNumber::Byte {
             plc.cell.job_number = bt2plc::config::JobNumber::Byte;
-            notes.push("vw-ks24: job_number set to \"byte\" (PRG_NR is 8 bits)".into());
+            notes.push(format!("{p}: job_number set to \"byte\" (PRG_NR is 8 bits)"));
         }
         if plc.protocol.max_zones > 16 {
             plc.protocol.max_zones = 16;
-            notes.push("vw-ks24: max_zones set to 16 (the VW robot interlocks)".into());
+            notes.push(format!("{p}: max_zones set to 16 (the tech package's robot interlocks)"));
         }
         let default_plan_byte = bt2plc::config::ProtocolCfg::default().plan_id_byte;
         if plc.protocol.plan_id_byte == default_plan_byte {
-            // The sim default (bytes 4-5) carries the partner interlock releases E41-48 on VW
-            // robots. Never write PLAN_ID there; without an explicit free byte there is no check.
+            // The sim default (bytes 4-5) carries the partner interlock releases E41-48 on the
+            // line's robots. Never write PLAN_ID there; without an explicit free byte there is no check.
             plc.protocol.plan_id_byte = 0;
-            notes.push(
-                "vw-ks24: no PLAN_ID check (set plc.protocol.plan_id_byte to a free byte, \
+            notes.push(format!(
+                "{p}: no PLAN_ID check (set plc.protocol.plan_id_byte to a free byte, \
                  e.g. 12, to get one)"
-                    .into(),
-            );
+            ));
         }
         if plc.robot_sim.enabled {
             plc.robot_sim.enabled = false;
-            notes.push(
-                "vw-ks24: no robot simulator projects (the device simulator speaks the sim \
+            notes.push(format!(
+                "{p}: no robot simulator projects (the device simulator speaks the sim \
                  telegram); the KRL executor stands in for the robots in `plan2cell simulate`"
-                    .into(),
-            );
+            ));
         }
         // One source of truth for the PLAN_ID byte.
-        if krl.vw_ks24.plan_id_byte != 0 && krl.vw_ks24.plan_id_byte != plc.protocol.plan_id_byte {
+        if krl.techpkg.plan_id_byte != 0 && krl.techpkg.plan_id_byte != plc.protocol.plan_id_byte {
             return Err(Error::Config(format!(
-                "krl.vw_ks24.plan_id_byte = {} but plc.protocol.plan_id_byte = {}: set it in \
+                "krl.techpkg.plan_id_byte = {} but plc.protocol.plan_id_byte = {}: set it in \
                  [plc.protocol] only",
-                krl.vw_ks24.plan_id_byte, plc.protocol.plan_id_byte
+                krl.techpkg.plan_id_byte, plc.protocol.plan_id_byte
             )));
         }
-        krl.vw_ks24.plan_id_byte = plc.protocol.plan_id_byte;
+        krl.techpkg.plan_id_byte = plc.protocol.plan_id_byte;
     }
     // The robot model is only needed by bt2krl, but it is shared: give bt2krl the one from
     // [[plc.robot]] when its own [[krl.robot]] does not name one.

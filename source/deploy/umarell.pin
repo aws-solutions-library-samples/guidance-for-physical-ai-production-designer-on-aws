@@ -4,6 +4,8 @@
 # this file: they keep installing their own commit from their pinned archives (deploy/umarell-base.txt, and
 # deploy/umarell.txt with the fixes applied); the public commit is a published copy of it. The export pipeline
 # (ci/public-export/export.sh) fetches this commit and checks that its fix series applies.
+# 3acc7ca is the repository's current main: the same tree layout as the earlier 8a02db9 (no longer on GitHub), so the
+# planner router and the cell planner tell it as base 8a02db9 (umarell_u3.base_of) and its fixes are the same series.
 #
 # <commit, 40 hex digits>  <git URL>
-8a02db9ba7db260366451f8c38bafb378cd65c29 https://github.com/aws-samples/sample-industrial-multi-robot-agents.git
+3acc7ca797d6f21818d4bb59451ffd8b6d6cf5f4 https://github.com/aws-samples/sample-industrial-multi-robot-agents.git

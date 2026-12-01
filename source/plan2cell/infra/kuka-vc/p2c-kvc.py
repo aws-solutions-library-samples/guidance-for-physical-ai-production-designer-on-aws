@@ -22,7 +22,7 @@ match it, idempotently:
     of the fold USER GLOBALS;
   * KRC:\\R1\\System\\sps.sub gets BT_SPS() between the markers in the fold USER PLC. With --sps-base
     the file is first reset to that instance's sps.sub on disk (e.g. the stock iiQKA.OS2_KSS_9.2.0, to
-    drop the VW port's submit loop); the stock 'RUN /R1/CELL()' of AUTOEXT INIT becomes BT_CELL.
+    drop the tech package's submit loop); the stock 'RUN /R1/CELL()' of AUTOEXT INIT becomes BT_CELL.
 Changed files are saved to /var/lib/plan2cell/krl-backup/<UTC>/ first and every change is logged
 in /var/lib/plan2cell/changes.log. The robot interpreter is cancelled, the submit is stopped and
 cancelled while system files change, and started again afterwards; acknowledgement messages are
@@ -32,7 +32,7 @@ confirmed. Exit codes: 0 ok, 3 precondition (wrong instance, hash mismatch, prog
 machine-dat: remaps KRC/STEU/Mada/$machine.dat of the instance to the head PLC's telegram (bt2krl
 INSTALL.md): $DRIVES_ON=$IN[1] (DrivesOn), $EXT_START=$IN[2] (ProgStart), $CONF_MESS=$IN[6] (Reset),
 $MOVE_ENABLE=$IN[1] (with --drives-off also $DRIVES_OFF=$IN[1]); every other SIGNAL on $IN[1..256]
-(the DIO256 telegram the head now writes: the VW port's $IN[10/11/20/21], brake/mastering test requests
+(the DIO256 telegram the head now writes: the tech package's $IN[10/11/20/21], brake/mastering test requests
 $IN[249/250]) becomes $IN[1026] (always FALSE). Each changed line keeps its comment and gets ';P2C was <old>'. The first
 original is kept in /var/lib/plan2cell/kuka-vc/machine-dat/<instance>.orig. Takes effect at the next
 controller start; refused (exit 3) while a controller runs the instance, unless --force.
@@ -659,7 +659,7 @@ def remap_machine_dat(text, mapping=None):
     mapping = {k.upper(): v for k, v in (mapping or MACHINE_DAT_MAP).items()}
     eol = eol_of(text)
     out, changes = [], []
-    # System outputs on $OUT[1..256] (VW: $RC_RDY1 [9], $I_O_ACTCONF [12], $NEAR_POSRET [16],
+    # System outputs on $OUT[1..256] (tech package: $RC_RDY1 [9], $I_O_ACTCONF [12], $NEAR_POSRET [16],
     # $COLL_ALARM [40]) overlap bt2krl's signals there; KSS then refuses the writes (M_1388). Move
     # them to outputs the file does not use yet, from $OUT[4081].
     used = {int(n) for n in re.findall(r"\$OUT\[(\d+)\]", text, re.I)}

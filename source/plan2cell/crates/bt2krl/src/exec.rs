@@ -3,7 +3,7 @@
 //! One [`Executor::scan`] is one controller cycle. It plays the role of the submit interpreter
 //! (`bt_sps`: job handshake, status bits, abort latch, step/REQUEST clearing, joint encoder) and
 //! of the robot interpreter (`bt_cell` plus the Folge: the instruction list of
-//! [`crate::ir::Folge`]). The frames are the bt2plc VASS telegram, so it can stand in for the
+//! [`crate::ir::Folge`]). The frames are the bt2plc PLC-interlock telegram, so it can stand in for the
 //! generated device ST in the bt2plc co-simulation (`bt2plc::trust::cosim::RobotModel`).
 //!
 //! Motion: constant speed per segment, exactly the time the KRL renderer computed the velocity
@@ -24,15 +24,15 @@ const MAX_TRANSITIONS: usize = 16;
 const DRIVE_STARTUP_MS: u64 = 2_000;
 /// Reset must be held this long to clear an error (`bt_sps`).
 const RESET_HOLD_MS: u64 = 500;
-/// Profile `vw-ks24`: VW signal indices the executor drives (see `crate::vw`).
-const VW_READY_OUT: u16 = 9;
-const VW_RK100_OUT: u16 = 10;
-const VW_AUTO_OUT: u16 = 12;
-const VW_ESTOP_OUT: u16 = 13;
-const VW_END_OUT: u16 = 14;
-const VW_DRIVES_IN: u16 = 10;
-const VW_SRB_IN: u16 = 9;
-const VW_RESET_IN: u16 = 26;
+/// Profile `techpkg`: tech-package signal indices the executor drives (see `crate::techpkg`).
+const TP_READY_OUT: u16 = 9;
+const TP_RK100_OUT: u16 = 10;
+const TP_AUTO_OUT: u16 = 12;
+const TP_ESTOP_OUT: u16 = 13;
+const TP_END_OUT: u16 = 14;
+const TP_DRIVES_IN: u16 = 10;
+const TP_SRB_IN: u16 = 9;
+const TP_RESET_IN: u16 = 26;
 
 /// Telegram offsets the executor reads and writes (all little-endian).
 #[derive(Clone, Copy, Debug)]
@@ -63,11 +63,11 @@ struct Motion {
 pub struct Executor {
     // ── static ──
     profile: Profile,
-    /// Profile `vw-ks24`: zone bit -> VW interlock index.
+    /// Profile `techpkg`: zone bit -> tech-package interlock index.
     il: Vec<u8>,
-    /// First `$OUT` of the op index signal (vw).
-    vw_step_out: u16,
-    /// Release level held for at least this long after an unlock (vw), so the head sees it.
+    /// First `$OUT` of the op index signal (techpkg).
+    techpkg_step_out: u16,
+    /// Release level held for at least this long after an unlock (techpkg), so the head sees it.
     off: Offsets,
     prod_folge: u16,
     home_folge: u16,
@@ -116,28 +116,28 @@ pub struct Executor {
     m_start: bool,
     m_reset: bool,
     start: bool,
-    /// Profile `vw-ks24`: the Folge number mirrored on PRG_NR_REFL (0 = waiting for a number).
-    vw_echo: u16,
-    /// Profile `vw-ks24`: the Folge reached its end (A14) and waits for PRG_NR = 0.
-    vw_end: bool,
-    /// Profile `vw-ks24`: interlock release levels A41-56 (TRUE = area free).
-    vw_release: u32,
-    /// Profile `vw-ks24`: interlock request levels A81-96.
-    vw_request: u32,
-    /// Profile `vw-ks24`: SRB (Folge start) from the PLC.
-    vw_srb: bool,
-    /// Profile `vw-ks24`: the PLC's interlock grants E81-96.
-    vw_grant: u32,
-    /// Profile `vw-ks24`: the partner releases E41-56 routed by the PLC.
-    vw_partner: u32,
-    /// Profile `vw-ks24`: interlocks whose partner release the driving condition watches.
-    vw_watch: u32,
-    /// Profile `vw-ks24`: the robot stands at its home point P0 (PF0, A15).
-    vw_at_home: bool,
-    /// Profile `vw-ks24`: the safe channel is closed (RK100).
-    vw_safety: bool,
-    /// Profile `vw-ks24`: PLC -> robot byte of PLAN_ID (0 = no check).
-    vw_plan_byte: u8,
+    /// Profile `techpkg`: the Folge number mirrored on PRG_NR_REFL (0 = waiting for a number).
+    techpkg_echo: u16,
+    /// Profile `techpkg`: the Folge reached its end (A14) and waits for PRG_NR = 0.
+    techpkg_end: bool,
+    /// Profile `techpkg`: interlock release levels A41-56 (TRUE = area free).
+    techpkg_release: u32,
+    /// Profile `techpkg`: interlock request levels A81-96.
+    techpkg_request: u32,
+    /// Profile `techpkg`: SRB (Folge start) from the PLC.
+    techpkg_srb: bool,
+    /// Profile `techpkg`: the PLC's interlock grants E81-96.
+    techpkg_grant: u32,
+    /// Profile `techpkg`: the partner releases E41-56 routed by the PLC.
+    techpkg_partner: u32,
+    /// Profile `techpkg`: interlocks whose partner release the driving condition watches.
+    techpkg_watch: u32,
+    /// Profile `techpkg`: the robot stands at its home point P0 (PF0, A15).
+    techpkg_at_home: bool,
+    /// Profile `techpkg`: the safe channel is closed (RK100).
+    techpkg_safety: bool,
+    /// Profile `techpkg`: PLC -> robot byte of PLAN_ID (0 = no check).
+    techpkg_plan_byte: u8,
 }
 
 fn word(b: &[u8], i: usize) -> u16 {
@@ -174,7 +174,7 @@ impl Executor {
         // E axes are not part of the protocol and are not modelled: the executor plays A1..A6
         // (with e_axes = "fixed" the real robot also moves E1..E6 to their configured values).
         let _ = EAxes::Fixed;
-        // The HOME Folge only exists in profile sim; in vw-ks24 the production Folge is the
+        // The HOME Folge only exists in profile sim; in techpkg the production Folge is the
         // only program and the robot is homed by the operator.
         let home = l.home.clone().unwrap_or_else(|| Folge {
             number: p.folgen.home,
@@ -185,7 +185,7 @@ impl Executor {
             epilogue: Vec::new(),
         });
         let profile = if l.interlocks.is_some() {
-            Profile::VwKs24
+            Profile::TechPkg
         } else {
             Profile::Sim
         };
@@ -221,7 +221,7 @@ impl Executor {
             home_pose: p.home_pose_deg.map(crate::ir::r4),
             profile,
             il,
-            vw_step_out: crate::vw::step_signal(&cfg.vw_ks24).0,
+            techpkg_step_out: crate::techpkg::step_signal(&cfg.techpkg).0,
             prod_flat: l.prod.instrs().cloned().collect(),
             home_flat: home.instrs().cloned().collect(),
             prod: l.prod.clone(),
@@ -251,17 +251,17 @@ impl Executor {
             m_start: false,
             m_reset: false,
             start: false,
-            vw_echo: 0,
-            vw_end: false,
-            vw_release: u32::MAX,
-            vw_request: 0,
-            vw_srb: false,
-            vw_grant: 0,
-            vw_partner: 0,
-            vw_watch: 0,
-            vw_at_home: true,
-            vw_safety: false,
-            vw_plan_byte: cfg.vw_ks24.plan_id_byte,
+            techpkg_echo: 0,
+            techpkg_end: false,
+            techpkg_release: u32::MAX,
+            techpkg_request: 0,
+            techpkg_srb: false,
+            techpkg_grant: 0,
+            techpkg_partner: 0,
+            techpkg_watch: 0,
+            techpkg_at_home: true,
+            techpkg_safety: false,
+            techpkg_plan_byte: cfg.techpkg.plan_id_byte,
         })
     }
 
@@ -315,7 +315,7 @@ impl Executor {
         self.inject_error = on;
     }
 
-    /// VW interlock indices of a zone mask (ascending).
+    /// tech-package interlock indices of a zone mask (ascending).
     fn il_of(&self, mask: u32) -> Vec<u8> {
         let mut v: Vec<u8> = (0..31)
             .filter(|b| mask & (1 << b) != 0)
@@ -399,8 +399,8 @@ impl Executor {
     /// One controller cycle: decode the commands, run the submit logic and the interpreter,
     /// encode the status.
     pub fn scan(&mut self, dt_ms: u64, cmd: &[u8; 32], safe_out: &[u8; 8]) -> ([u8; 32], [u8; 8]) {
-        if self.profile == Profile::VwKs24 {
-            return self.scan_vw(dt_ms, cmd, safe_out);
+        if self.profile == Profile::TechPkg {
+            return self.scan_techpkg(dt_ms, cmd, safe_out);
         }
         let c_drives = cmd[0] & 0x01 != 0;
         let c_start = cmd[0] & 0x02 != 0;
@@ -624,73 +624,73 @@ impl Executor {
                     self.end_program();
                     return;
                 }
-                // ── profile vw-ks24 ──
-                Instr::VwAueInit => {}
-                Instr::VwAueWait => {
+                // ── profile techpkg ──
+                Instr::TpAueInit => {}
+                Instr::TpAueWait => {
                     // "Warte auf Folgenstart": mirror PRG_NR, then wait for SRB.
-                    self.vw_echo = self.job;
-                    if !self.vw_srb {
+                    self.techpkg_echo = self.job;
+                    if !self.techpkg_srb {
                         self.run = Run::Active { prod, pc };
                         return;
                     }
                 }
-                Instr::VwCycleStart { mask, .. } => {
+                Instr::TpCycleStart { mask, .. } => {
                     self.running = true;
-                    self.vw_at_home = false;
+                    self.techpkg_at_home = false;
                     for n in self.il_of(mask) {
-                        self.vw_release |= 1 << n;
+                        self.techpkg_release |= 1 << n;
                     }
                 }
-                Instr::VwLock(m) => {
+                Instr::TpLock(m) => {
                     // MAKRO20: request, wait for the PLC grant, wait for the partner release,
                     // drop the own release ("occupied"), clear the request.
                     let ix = self.il_of(m);
                     for n in &ix {
-                        self.vw_request |= 1 << n;
+                        self.techpkg_request |= 1 << n;
                     }
-                    let granted = ix.iter().all(|n| self.vw_grant & (1 << n) != 0);
-                    let partners = ix.iter().all(|n| self.vw_partner & (1 << n) != 0);
+                    let granted = ix.iter().all(|n| self.techpkg_grant & (1 << n) != 0);
+                    let partners = ix.iter().all(|n| self.techpkg_partner & (1 << n) != 0);
                     if !(granted && partners) {
                         self.run = Run::Active { prod, pc };
                         return;
                     }
                     for n in &ix {
-                        self.vw_release &= !(1 << n);
-                        self.vw_request &= !(1 << n);
+                        self.techpkg_release &= !(1 << n);
+                        self.techpkg_request &= !(1 << n);
                     }
                 }
-                Instr::VwUnlock(m) => {
+                Instr::TpUnlock(m) => {
                     for n in self.il_of(m) {
-                        self.vw_release |= 1 << n;
+                        self.techpkg_release |= 1 << n;
                     }
                 }
-                Instr::VwOnlineStop(held) => {
+                Instr::TpOnlineStop(held) => {
                     // The online driving condition: while an interlock is held, the partner
-                    // release must stay set, else the robot stops on its path (VW(#FB_STOP)).
-                    self.vw_watch = held;
+                    // release must stay set, else the robot stops on its path (TP(#FB_STOP)).
+                    self.techpkg_watch = held;
                 }
-                Instr::VwP0 { point } => {
+                Instr::TpP0 { point } => {
                     let q = self.folge(prod).points[point].q;
                     if self.motion.is_none() && motion::max_abs_diff(&self.pose, &q) > 1e-4 {
                         self.start_motion(q, 10, self.ramp_ms);
                         self.run = Run::Active { prod, pc };
                         return;
                     }
-                    self.vw_at_home = true;
-                    self.vw_release = u32::MAX;
-                    self.vw_request = 0;
+                    self.techpkg_at_home = true;
+                    self.techpkg_release = u32::MAX;
+                    self.techpkg_request = 0;
                 }
-                Instr::VwMakro15 | Instr::VwTechCall(_) => {}
-                Instr::VwAueEnd => {
+                Instr::TpMakro15 | Instr::TpTechCall(_) => {}
+                Instr::TpAueEnd => {
                     // AUE_END: Folge end A14, wait for PRG_NR = 0, then back to P0.
-                    self.vw_end = true;
+                    self.techpkg_end = true;
                     self.running = false;
                     if self.job != 0 {
                         self.run = Run::Active { prod, pc };
                         return;
                     }
-                    self.vw_end = false;
-                    self.vw_echo = 0;
+                    self.techpkg_end = false;
+                    self.techpkg_echo = 0;
                     self.finished = true;
                     self.end_program();
                     return;
@@ -701,36 +701,36 @@ impl Executor {
         self.run = Run::Active { prod, pc };
     }
 
-    /// One controller cycle in profile `vw-ks24`: the VW tech package's own handshake
+    /// One controller cycle in profile `techpkg`: the line's robot tech package's own handshake
     /// (`cell.src` + `AUE_WAIT`/`AUE_END`) and the standard robot interlocks.
-    fn scan_vw(&mut self, dt_ms: u64, cmd: &[u8; 32], safe_out: &[u8; 8]) -> ([u8; 32], [u8; 8]) {
+    fn scan_techpkg(&mut self, dt_ms: u64, cmd: &[u8; 32], safe_out: &[u8; 8]) -> ([u8; 32], [u8; 8]) {
         let bit_in = |i: u16| -> bool {
             let i = usize::from(i) - 1;
             cmd[i / 8] & (1 << (i % 8)) != 0
         };
-        let c_drives = bit_in(VW_DRIVES_IN);
-        let c_reset = bit_in(VW_RESET_IN);
-        self.vw_srb = bit_in(VW_SRB_IN);
+        let c_drives = bit_in(TP_DRIVES_IN);
+        let c_reset = bit_in(TP_RESET_IN);
+        self.techpkg_srb = bit_in(TP_SRB_IN);
         let prg_nr = u16::from(cmd[0]);
         let safe_enable = safe_out[0] & 0x01 != 0;
         let estop = safe_out[0] & 0x02 != 0;
         let safety = safe_enable && !estop;
-        self.vw_safety = safety;
-        if self.vw_plan_byte != 0 {
-            self.plan_latched = word(cmd, usize::from(self.vw_plan_byte));
+        self.techpkg_safety = safety;
+        if self.techpkg_plan_byte != 0 {
+            self.plan_latched = word(cmd, usize::from(self.techpkg_plan_byte));
         }
-        self.vw_grant = 0;
-        self.vw_partner = 0;
+        self.techpkg_grant = 0;
+        self.techpkg_partner = 0;
         for n in 1..=16u32 {
-            if bit_in(crate::vw::grant_in(n as u8)) {
-                self.vw_grant |= 1 << n;
+            if bit_in(crate::techpkg::grant_in(n as u8)) {
+                self.techpkg_grant |= 1 << n;
             }
-            if bit_in(crate::vw::partner_in(n as u8)) {
-                self.vw_partner |= 1 << n;
+            if bit_in(crate::techpkg::partner_in(n as u8)) {
+                self.techpkg_partner |= 1 << n;
             }
         }
 
-        // Drives and mode (the KS24 robot reports "ready" only with drives on, in auto).
+        // Drives and mode (the production robot reports "ready" only with drives on, in auto).
         if c_drives && safety {
             self.drives_ms = self.drives_ms.saturating_add(dt_ms);
             if self.drives_ms >= DRIVE_STARTUP_MS {
@@ -762,21 +762,21 @@ impl Executor {
             } else {
                 // Any other Folge is the cell's own (home, maintenance): mirror it and report
                 // the end straight away - bt2krl does not generate those programs.
-                self.vw_echo = prg_nr;
-                self.vw_end = true;
+                self.techpkg_echo = prg_nr;
+                self.techpkg_end = true;
             }
         }
         if prg_nr == 0 && self.run == Run::Idle {
-            self.vw_end = false;
-            self.vw_echo = 0;
+            self.techpkg_end = false;
+            self.techpkg_echo = 0;
         }
 
         // Abort: the drives drop, the safety opens, or a partner withdrew its release while an
         // interlock is held (the online driving condition stops the robot on its path).
         let watch_lost = self
-            .il_of(self.vw_watch)
+            .il_of(self.techpkg_watch)
             .iter()
-            .any(|n| self.vw_partner & (1 << n) == 0);
+            .any(|n| self.techpkg_partner & (1 << n) == 0);
         if self.run != Run::Idle && (!self.drives || !safety || self.error) {
             self.run = Run::Idle;
             self.motion = None;
@@ -784,9 +784,9 @@ impl Executor {
             self.running = false;
             self.finished = false;
             self.step = 0;
-            self.vw_echo = 0;
-            self.vw_end = false;
-            self.vw_watch = 0;
+            self.techpkg_echo = 0;
+            self.techpkg_end = false;
+            self.techpkg_watch = 0;
         } else if watch_lost {
             // FB_STOP: brake and wait, keep the step and the interlocks.
             self.wait_ms = self.wait_ms.max(dt_ms);
@@ -795,10 +795,10 @@ impl Executor {
         if !watch_lost {
             self.run_folge(dt_ms, 0);
         }
-        (self.encode_vw(), self.encode_safe(safety, false))
+        (self.encode_techpkg(), self.encode_safe(safety, false))
     }
 
-    fn encode_vw(&self) -> [u8; 32] {
+    fn encode_techpkg(&self) -> [u8; 32] {
         let mut b = [0u8; 32];
         let mut set = |i: u16, v: bool| {
             if v {
@@ -807,37 +807,37 @@ impl Executor {
             }
         };
         set(
-            VW_READY_OUT,
+            TP_READY_OUT,
             self.drives && self.ext && !self.error && self.run == Run::Idle,
         );
-        set(VW_RK100_OUT, self.vw_safety && !self.error);
-        set(VW_AUTO_OUT, self.ext);
-        set(VW_ESTOP_OUT, true);
-        set(VW_END_OUT, self.vw_end);
+        set(TP_RK100_OUT, self.techpkg_safety && !self.error);
+        set(TP_AUTO_OUT, self.ext);
+        set(TP_ESTOP_OUT, true);
+        set(TP_END_OUT, self.techpkg_end);
         set(
-            crate::vw::PF0_OUT,
+            crate::techpkg::PF0_OUT,
             if self.run == Run::Idle {
                 self.at_home()
             } else {
-                self.vw_at_home
+                self.techpkg_at_home
             },
         );
         for n in 1..=16u16 {
             set(
-                crate::vw::release_out(n as u8),
-                self.vw_release & (1 << n) != 0,
+                crate::techpkg::release_out(n as u8),
+                self.techpkg_release & (1 << n) != 0,
             );
             set(
-                crate::vw::request_out(n as u8),
-                self.vw_request & (1 << n) != 0,
+                crate::techpkg::request_out(n as u8),
+                self.techpkg_request & (1 << n) != 0,
             );
         }
         // PRG_NR_REFL A1-8 and the op index BT_PKTNR (the outputs of P_PktNr_SPS).
-        b[0] = self.vw_echo as u8;
-        let si = usize::from(self.vw_step_out) - 1;
+        b[0] = self.techpkg_echo as u8;
+        let si = usize::from(self.techpkg_step_out) - 1;
         b[si / 8] = self.step as u8;
         b[si / 8 + 1] = (self.step >> 8) as u8;
-        let ei = usize::from(crate::vw::ERROR_OUT) - 1;
+        let ei = usize::from(crate::techpkg::ERROR_OUT) - 1;
         b[ei / 8] = self.ecode as u8;
         for (j, q) in self.pose.iter().enumerate() {
             let v = (q * 50.0)

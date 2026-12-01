@@ -26,7 +26,7 @@
     },
     "state": {
       "type": "object",
-      "description": "vass-compatible robot state"
+      "description": "robot state in the PLC interlock format"
     },
     "io": {
       "type": "object",

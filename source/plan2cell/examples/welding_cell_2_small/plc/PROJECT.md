@@ -23,7 +23,7 @@ Each robot simulator is its own CODESYS runtime (one PN device per runtime, uniq
 
 ## 3. Prerequisites (once per CODESYS installation)
 
-- `gsdml` (device_repository_install): profinet-headplc-robot-simulation/codesys-project/kuka-vass-device-simulator/gsdml/GSDML-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030.xml -> provides `(81, 'GSDML-019B-0301-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030 - DIM 2', 'V8.2 - HW 1')`
+- `gsdml` (device_repository_install): gsdml/GSDML-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030.xml -> provides `(81, 'GSDML-019B-0301-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030 - DIM 2', 'V8.2 - HW 1')`
 - `pn_device_desc` (manual): Tools > Miscellaneous > Generate PROFINET Device from GSDML (select the KUKA GSDML, DAP 'DIM 2' VKRC nexxt Device V8.2); not scriptable -> provides `(83, '0x019B_0x0301_DIM 2', '1 V8.2')`
 
 ## 4. Project `HeadPLC_welding_cell_2_small` (head PLC)
@@ -49,13 +49,13 @@ Sources: `codesys/head/` - runtime `codesys-master` at 192.168.100.10 (gateway p
         - param 512 . Identification.IPAddress = `[192,168,100,11]`
         - param 512 . Identification.SubnetMask = `[255,255,255,0]`
         - slot 1: **SafeIO_FDIO64_R1** module id `1` (ident 16#0000008F), PROFIsafe
-        - slot 2: **VASS_DIO256_R1** module id `7` (ident 16#00001000)
+        - slot 2: **PLC_DIO256_R1** module id `7` (ident 16#00001000)
       - **kuka_robi2**  `(81, 'GSDML-019B-0301-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030 - DIM 2', 'V8.2 - HW 1')`
         - param 512 . Identification.StationName = `'kuka-robi2'`
         - param 512 . Identification.IPAddress = `[192,168,100,12]`
         - param 512 . Identification.SubnetMask = `[255,255,255,0]`
         - slot 1: **SafeIO_FDIO64_R2** module id `1` (ident 16#0000008F), PROFIsafe
-        - slot 2: **VASS_DIO256_R2** module id `7` (ident 16#00001000)
+        - slot 2: **PLC_DIO256_R2** module id `7` (ident 16#00001000)
 
 ### IO mapping
 
@@ -77,8 +77,8 @@ Sources: `codesys/head/` - runtime `codesys-master` at 192.168.100.10 (gateway p
 | SafeIO_FDIO64_R1 | 81920 | 8 safe digital outputs | 5 | out | `Application.GVL_IO.bySafeOut5_R1` |
 | SafeIO_FDIO64_R1 | 81920 | 8 safe digital outputs | 6 | out | `Application.GVL_IO.bySafeOut6_R1` |
 | SafeIO_FDIO64_R1 | 81920 | 8 safe digital outputs | 7 | out | `Application.GVL_IO.bySafeOut7_R1` |
-| VASS_DIO256_R1 | 77824 | Inputs | - | in | `Application.GVL_IO.aVassInputData_R1` |
-| VASS_DIO256_R1 | 81920 | Outputs | - | out | `Application.GVL_IO.aVassOutputData_R1` |
+| PLC_DIO256_R1 | 77824 | Inputs | - | in | `Application.GVL_IO.aPlcInputData_R1` |
+| PLC_DIO256_R1 | 81920 | Outputs | - | out | `Application.GVL_IO.aPlcOutputData_R1` |
 | SafeIO_FDIO64_R2 | 77824 | 8 safe digital inputs | 0 | in | `Application.GVL_IO.bySafeIn0_R2` |
 | SafeIO_FDIO64_R2 | 77824 | 8 safe digital inputs | 1 | in | `Application.GVL_IO.bySafeIn1_R2` |
 | SafeIO_FDIO64_R2 | 77824 | 8 safe digital inputs | 2 | in | `Application.GVL_IO.bySafeIn2_R2` |
@@ -95,8 +95,8 @@ Sources: `codesys/head/` - runtime `codesys-master` at 192.168.100.10 (gateway p
 | SafeIO_FDIO64_R2 | 81920 | 8 safe digital outputs | 5 | out | `Application.GVL_IO.bySafeOut5_R2` |
 | SafeIO_FDIO64_R2 | 81920 | 8 safe digital outputs | 6 | out | `Application.GVL_IO.bySafeOut6_R2` |
 | SafeIO_FDIO64_R2 | 81920 | 8 safe digital outputs | 7 | out | `Application.GVL_IO.bySafeOut7_R2` |
-| VASS_DIO256_R2 | 77824 | Inputs | - | in | `Application.GVL_IO.aVassInputData_R2` |
-| VASS_DIO256_R2 | 81920 | Outputs | - | out | `Application.GVL_IO.aVassOutputData_R2` |
+| PLC_DIO256_R2 | 77824 | Inputs | - | in | `Application.GVL_IO.aPlcInputData_R2` |
+| PLC_DIO256_R2 | 81920 | Outputs | - | out | `Application.GVL_IO.aPlcOutputData_R2` |
 
 ### Tasks
 
@@ -131,7 +131,7 @@ Sources: `codesys/head/` - runtime `codesys-master` at 192.168.100.10 (gateway p
 | 8 | ST_Ticket | dut | `codesys/head/DUT/ST_Ticket.st` | - | Template |
 | 9 | GVL_Cell | gvl | `codesys/head/GVL/GVL_Cell.st` | - | Generated |
 | 10 | GVL_IO | gvl | `codesys/head/GVL/GVL_IO.st` | - | Template |
-| 11 | FB_VassRobot | pou (function_block) | `codesys/head/POU/FB_VassRobot.st` | `codesys/head/POU/FB_VassRobot_Body.st` | Template |
+| 11 | FB_PlcRobot | pou (function_block) | `codesys/head/POU/FB_PlcRobot.st` | `codesys/head/POU/FB_PlcRobot_Body.st` | Template |
 | 12 | FB_ZoneArbiter | pou (function_block) | `codesys/head/POU/FB_ZoneArbiter.st` | `codesys/head/POU/FB_ZoneArbiter_Body.st` | Template |
 | 13 | FB_Cell | pou (function_block) | `codesys/head/POU/FB_Cell.st` | `codesys/head/POU/FB_Cell_Body.st` | Template |
 | 14 | PLC_PRG | pou (program) | `codesys/head/POU/PLC_PRG.st` | `codesys/head/POU/PLC_PRG_Body.st` | Template |
@@ -189,7 +189,7 @@ Sources: `codesys/robots/robot1/` - runtime `codesys-device` at 192.168.100.11 (
       - param 2 . StationName = `'kuka-robi1'`
       - param 5 DriverOptions = `1`
       - slot 1: **SafeIO_FDIO64** module id `1` (ident 16#0000008F), PROFIsafe
-      - slot 2: **VASS_DIO256** module id `7` (ident 16#00001000)
+      - slot 2: **PLC_DIO256** module id `7` (ident 16#00001000)
 
 ### IO mapping
 
@@ -211,8 +211,8 @@ Sources: `codesys/robots/robot1/` - runtime `codesys-device` at 192.168.100.11 (
 | SafeIO_FDIO64 | 81920 | 8 safe digital inputs | 5 | out | `Application.GVL_IO.bySafeIn5` |
 | SafeIO_FDIO64 | 81920 | 8 safe digital inputs | 6 | out | `Application.GVL_IO.bySafeIn6` |
 | SafeIO_FDIO64 | 81920 | 8 safe digital inputs | 7 | out | `Application.GVL_IO.bySafeIn7` |
-| VASS_DIO256 | 77824 | Output Data | - | in | `Application.GVL_IO.aVassOutputData` |
-| VASS_DIO256 | 81920 | Input Data | - | out | `Application.GVL_IO.aVassInputData` |
+| PLC_DIO256 | 77824 | Output Data | - | in | `Application.GVL_IO.aPlcOutputData` |
+| PLC_DIO256 | 81920 | Input Data | - | out | `Application.GVL_IO.aPlcInputData` |
 
 ### Tasks
 
@@ -241,13 +241,13 @@ Sources: `codesys/robots/robot1/` - runtime `codesys-device` at 192.168.100.11 (
 | 2 | E_ProgramState | dut | `codesys/robots/robot1/DUT/E_ProgramState.st` | - | Template |
 | 3 | E_RobotMode | dut | `codesys/robots/robot1/DUT/E_RobotMode.st` | - | Template |
 | 4 | ST_OpDef | dut | `codesys/robots/robot1/DUT/ST_OpDef.st` | - | Template |
-| 5 | ST_PROFIsafe_Trailer | dut | `codesys/robots/robot1/DUT/ST_PROFIsafe_Trailer.st` | - | Template |
-| 6 | ST_SafeInput | dut | `codesys/robots/robot1/DUT/ST_SafeInput.st` | - | Template |
-| 7 | ST_SafeOutput | dut | `codesys/robots/robot1/DUT/ST_SafeOutput.st` | - | Template |
-| 8 | ST_VASS_ControlWord | dut | `codesys/robots/robot1/DUT/ST_VASS_ControlWord.st` | - | Template |
-| 9 | ST_VASS_OutputTelegram | dut | `codesys/robots/robot1/DUT/ST_VASS_OutputTelegram.st` | - | Template |
-| 10 | ST_VASS_StatusWord | dut | `codesys/robots/robot1/DUT/ST_VASS_StatusWord.st` | - | Template |
-| 11 | ST_VASS_InputTelegram | dut | `codesys/robots/robot1/DUT/ST_VASS_InputTelegram.st` | - | Template |
+| 5 | ST_PLC_ControlWord | dut | `codesys/robots/robot1/DUT/ST_PLC_ControlWord.st` | - | Template |
+| 6 | ST_PLC_OutputTelegram | dut | `codesys/robots/robot1/DUT/ST_PLC_OutputTelegram.st` | - | Template |
+| 7 | ST_PLC_StatusWord | dut | `codesys/robots/robot1/DUT/ST_PLC_StatusWord.st` | - | Template |
+| 8 | ST_PLC_InputTelegram | dut | `codesys/robots/robot1/DUT/ST_PLC_InputTelegram.st` | - | Template |
+| 9 | ST_PROFIsafe_Trailer | dut | `codesys/robots/robot1/DUT/ST_PROFIsafe_Trailer.st` | - | Template |
+| 10 | ST_SafeInput | dut | `codesys/robots/robot1/DUT/ST_SafeInput.st` | - | Template |
+| 11 | ST_SafeOutput | dut | `codesys/robots/robot1/DUT/ST_SafeOutput.st` | - | Template |
 | 12 | ST_Waypoint | dut | `codesys/robots/robot1/DUT/ST_Waypoint.st` | - | Template |
 | 13 | GVL_DeviceParams | gvl | `codesys/robots/robot1/GVL/GVL_DeviceParams.st` | - | Template |
 | 14 | GVL_IO | gvl | `codesys/robots/robot1/GVL/GVL_IO.st` | - | Template |
@@ -255,7 +255,7 @@ Sources: `codesys/robots/robot1/` - runtime `codesys-device` at 192.168.100.11 (
 | 16 | FB_JointAngleEncoder | pou (function_block) | `codesys/robots/robot1/POU/FB_JointAngleEncoder.st` | `codesys/robots/robot1/POU/FB_JointAngleEncoder_Body.st` | Template |
 | 17 | FB_PROFIsafe_Simulator | pou (function_block) | `codesys/robots/robot1/POU/FB_PROFIsafe_Simulator.st` | `codesys/robots/robot1/POU/FB_PROFIsafe_Simulator_Body.st` | Template |
 | 18 | FB_ProgramPlayer | pou (function_block) | `codesys/robots/robot1/POU/FB_ProgramPlayer.st` | `codesys/robots/robot1/POU/FB_ProgramPlayer_Body.st` | Template |
-| 19 | FB_VASS_DeviceSimulator | pou (function_block) | `codesys/robots/robot1/POU/FB_VASS_DeviceSimulator.st` | `codesys/robots/robot1/POU/FB_VASS_DeviceSimulator_Body.st` | Template |
+| 19 | FB_PLC_DeviceSimulator | pou (function_block) | `codesys/robots/robot1/POU/FB_PLC_DeviceSimulator.st` | `codesys/robots/robot1/POU/FB_PLC_DeviceSimulator_Body.st` | Template |
 | 20 | PLC_PRG | pou (program) | `codesys/robots/robot1/POU/PLC_PRG.st` | `codesys/robots/robot1/POU/PLC_PRG_Body.st` | Template |
 
 ## 6. Project `RobotSim_welding_cell_2_small_R2` (robot simulator)
@@ -275,7 +275,7 @@ Sources: `codesys/robots/robot2/` - runtime `codesys-device-r2` at 192.168.100.1
       - param 2 . StationName = `'kuka-robi2'`
       - param 5 DriverOptions = `1`
       - slot 1: **SafeIO_FDIO64** module id `1` (ident 16#0000008F), PROFIsafe
-      - slot 2: **VASS_DIO256** module id `7` (ident 16#00001000)
+      - slot 2: **PLC_DIO256** module id `7` (ident 16#00001000)
 
 ### IO mapping
 
@@ -297,8 +297,8 @@ Sources: `codesys/robots/robot2/` - runtime `codesys-device-r2` at 192.168.100.1
 | SafeIO_FDIO64 | 81920 | 8 safe digital inputs | 5 | out | `Application.GVL_IO.bySafeIn5` |
 | SafeIO_FDIO64 | 81920 | 8 safe digital inputs | 6 | out | `Application.GVL_IO.bySafeIn6` |
 | SafeIO_FDIO64 | 81920 | 8 safe digital inputs | 7 | out | `Application.GVL_IO.bySafeIn7` |
-| VASS_DIO256 | 77824 | Output Data | - | in | `Application.GVL_IO.aVassOutputData` |
-| VASS_DIO256 | 81920 | Input Data | - | out | `Application.GVL_IO.aVassInputData` |
+| PLC_DIO256 | 77824 | Output Data | - | in | `Application.GVL_IO.aPlcOutputData` |
+| PLC_DIO256 | 81920 | Input Data | - | out | `Application.GVL_IO.aPlcInputData` |
 
 ### Tasks
 
@@ -327,13 +327,13 @@ Sources: `codesys/robots/robot2/` - runtime `codesys-device-r2` at 192.168.100.1
 | 2 | E_ProgramState | dut | `codesys/robots/robot2/DUT/E_ProgramState.st` | - | Template |
 | 3 | E_RobotMode | dut | `codesys/robots/robot2/DUT/E_RobotMode.st` | - | Template |
 | 4 | ST_OpDef | dut | `codesys/robots/robot2/DUT/ST_OpDef.st` | - | Template |
-| 5 | ST_PROFIsafe_Trailer | dut | `codesys/robots/robot2/DUT/ST_PROFIsafe_Trailer.st` | - | Template |
-| 6 | ST_SafeInput | dut | `codesys/robots/robot2/DUT/ST_SafeInput.st` | - | Template |
-| 7 | ST_SafeOutput | dut | `codesys/robots/robot2/DUT/ST_SafeOutput.st` | - | Template |
-| 8 | ST_VASS_ControlWord | dut | `codesys/robots/robot2/DUT/ST_VASS_ControlWord.st` | - | Template |
-| 9 | ST_VASS_OutputTelegram | dut | `codesys/robots/robot2/DUT/ST_VASS_OutputTelegram.st` | - | Template |
-| 10 | ST_VASS_StatusWord | dut | `codesys/robots/robot2/DUT/ST_VASS_StatusWord.st` | - | Template |
-| 11 | ST_VASS_InputTelegram | dut | `codesys/robots/robot2/DUT/ST_VASS_InputTelegram.st` | - | Template |
+| 5 | ST_PLC_ControlWord | dut | `codesys/robots/robot2/DUT/ST_PLC_ControlWord.st` | - | Template |
+| 6 | ST_PLC_OutputTelegram | dut | `codesys/robots/robot2/DUT/ST_PLC_OutputTelegram.st` | - | Template |
+| 7 | ST_PLC_StatusWord | dut | `codesys/robots/robot2/DUT/ST_PLC_StatusWord.st` | - | Template |
+| 8 | ST_PLC_InputTelegram | dut | `codesys/robots/robot2/DUT/ST_PLC_InputTelegram.st` | - | Template |
+| 9 | ST_PROFIsafe_Trailer | dut | `codesys/robots/robot2/DUT/ST_PROFIsafe_Trailer.st` | - | Template |
+| 10 | ST_SafeInput | dut | `codesys/robots/robot2/DUT/ST_SafeInput.st` | - | Template |
+| 11 | ST_SafeOutput | dut | `codesys/robots/robot2/DUT/ST_SafeOutput.st` | - | Template |
 | 12 | ST_Waypoint | dut | `codesys/robots/robot2/DUT/ST_Waypoint.st` | - | Template |
 | 13 | GVL_DeviceParams | gvl | `codesys/robots/robot2/GVL/GVL_DeviceParams.st` | - | Template |
 | 14 | GVL_IO | gvl | `codesys/robots/robot2/GVL/GVL_IO.st` | - | Template |
@@ -341,7 +341,7 @@ Sources: `codesys/robots/robot2/` - runtime `codesys-device-r2` at 192.168.100.1
 | 16 | FB_JointAngleEncoder | pou (function_block) | `codesys/robots/robot2/POU/FB_JointAngleEncoder.st` | `codesys/robots/robot2/POU/FB_JointAngleEncoder_Body.st` | Template |
 | 17 | FB_PROFIsafe_Simulator | pou (function_block) | `codesys/robots/robot2/POU/FB_PROFIsafe_Simulator.st` | `codesys/robots/robot2/POU/FB_PROFIsafe_Simulator_Body.st` | Template |
 | 18 | FB_ProgramPlayer | pou (function_block) | `codesys/robots/robot2/POU/FB_ProgramPlayer.st` | `codesys/robots/robot2/POU/FB_ProgramPlayer_Body.st` | Template |
-| 19 | FB_VASS_DeviceSimulator | pou (function_block) | `codesys/robots/robot2/POU/FB_VASS_DeviceSimulator.st` | `codesys/robots/robot2/POU/FB_VASS_DeviceSimulator_Body.st` | Template |
+| 19 | FB_PLC_DeviceSimulator | pou (function_block) | `codesys/robots/robot2/POU/FB_PLC_DeviceSimulator.st` | `codesys/robots/robot2/POU/FB_PLC_DeviceSimulator_Body.st` | Template |
 | 20 | PLC_PRG | pou (program) | `codesys/robots/robot2/POU/PLC_PRG.st` | `codesys/robots/robot2/POU/PLC_PRG_Body.st` | Template |
 
 ## Build routes

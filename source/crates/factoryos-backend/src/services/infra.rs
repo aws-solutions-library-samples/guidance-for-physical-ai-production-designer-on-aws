@@ -7010,7 +7010,7 @@ echo '{"StatusCode":200,"ExecutedVersion":"$LATEST"}'
     }
 
     /// plan2cell's report for scene_fit's export (plan2cell/crates/plan2cell/tests/deploy_check.rs).
-    const SCENE_FIT_CHECK: &str = r#"{"schema":"plan2cell/deploy-check@1","export":"x","cell_id":"weld","plan_id":"16#A1BE","profile":"vw-ks24","ok":false,"fails":2,"warns":0,"rules":[
+    const SCENE_FIT_CHECK: &str = r#"{"schema":"plan2cell/deploy-check@1","export":"x","cell_id":"weld","plan_id":"16#A1BE","profile":"techpkg","ok":false,"fails":2,"warns":0,"rules":[
 {"id":"cell.safety","title":"Safety settings the KUKA VCs can satisfy","scope":"cell","status":"fail","message":"robot1: a safety module: Start production will fail with ERR_SAFETY_TIMEOUT","hint":"Hardware Configuration: robot1 → Safety module off","robots":["robot1"],"fixes":[{"kind":"hardware","field":"robots.robot1.safetyModule","value":false}]},
 {"id":"cell.network","title":"Head PLC network","scope":"cell","status":"fail","message":"gateway none (0.0.0.0)","fixes":[{"kind":"hardware","field":"network.gateway","value":"192.168.100.1"}]}]}"#;
 

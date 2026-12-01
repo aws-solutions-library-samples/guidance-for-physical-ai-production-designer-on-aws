@@ -545,9 +545,9 @@ mod tests {
     fn the_jam2_estimate() {
         let a = analyse(&ctx(no_ik()), &task::tests::jam2(), &base(), None, TaskSource::Product);
         assert_eq!(a.welds.len(), 4);
-        let (r1, r2) = ("kr240r2900__sticktool", "kr240r2900__sticktool_2");
+        let (r1, r2) = ("kr240r2900__WELDING_GUN", "kr240r2900__WELDING_GUN_2");
         let est: BTreeMap<&str, &WeldEstimate> = a.estimate.iter().map(|e| (e.weld_id.as_str(), e)).collect();
-        // r1 (x = 2.5) reaches the near welds W02 and W04; W01 and W03 are 57 mm out. r2 mirrors it.
+        // r1 (x = 2.61) reaches the near welds W02 and W04; W01 and W03 are 57 mm out. r2 mirrors it.
         for (weld, near, far) in [("W01", r2, r1), ("W02", r1, r2), ("W03", r2, r1), ("W04", r1, r2)] {
             let e = est[format!("bug_cube/{weld}").as_str()];
             assert_eq!(e.robots, [near], "{weld}: {e:?}");
@@ -555,8 +555,8 @@ mod tests {
             assert!((e.margins_m[far] + 0.057).abs() < 0.02, "{weld}: {:?}", e.margins_m);
             assert!(e.margins_m[near] > 0.3, "{weld}: {:?}", e.margins_m);
         }
-        assert_eq!(a.tcp()[r1].source, "table:sticktool");
-        assert!((a.robots[0].tool_length() - 0.9092).abs() < 1e-3);
+        assert_eq!(a.tcp()[r1].source, "urdf:tcp");
+        assert!((a.robots[0].tool_length() - 0.5737).abs() < 1e-3);
         assert_eq!(a.dominant_approach(), [0.0, 0.0, -1.0]);
         let rev = a.scene_rev;
         let mut moved = task::tests::jam2();
@@ -623,7 +623,7 @@ mod tests {
         };
         // The release catalogue's dressed robot, with its meshes and collision hulls.
         let mut scene = task::tests::jam2();
-        let urdf = std::fs::canonicalize(repo.join("assets/catalogue/urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf")).unwrap();
+        let urdf = std::fs::canonicalize(repo.join("assets/catalogue/urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf")).unwrap();
         for robot in &mut scene.robots {
             robot.dressed_urdf = urdf.display().to_string();
         }
@@ -631,7 +631,7 @@ mod tests {
         let r = check_scene(&ctx(setup), &scene, &base(), None, &options, |_| {}, &AtomicBool::new(false));
         assert_eq!((r.method.as_str(), r.error.as_deref()), ("ik", None), "{:?}", r.notes);
         let by: BTreeMap<&str, &Vec<String>> = r.welds.iter().map(|w| (w.weld.label.as_str(), &w.reached_by)).collect();
-        let (r1, r2) = ("kr240r2900__sticktool".to_owned(), "kr240r2900__sticktool_2".to_owned());
+        let (r1, r2) = ("kr240r2900__WELDING_GUN".to_owned(), "kr240r2900__WELDING_GUN_2".to_owned());
         assert_eq!(by["W02"], &vec![r1.clone()]);
         assert_eq!(by["W04"], &vec![r1]);
         assert_eq!(by["W01"], &vec![r2.clone()]);
@@ -673,7 +673,7 @@ mod tests {
         assert_eq!(done.first(), Some(&4), "{done:?}");
         assert_eq!(done.last(), Some(&8));
         let w02 = r.welds.iter().find(|w| w.weld.id == "bug_cube/W02").unwrap();
-        assert_eq!(w02.reached_by, ["kr240r2900__sticktool"]);
+        assert_eq!(w02.reached_by, ["kr240r2900__WELDING_GUN"]);
         assert_eq!(w02.attempts[0].joints_deg, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
         let w01 = r.welds.iter().find(|w| w.weld.id == "bug_cube/W01").unwrap();
         assert_eq!(w01.status, WeldStatus::NoRobot, "the stub fails x < 0: {w01:?}");

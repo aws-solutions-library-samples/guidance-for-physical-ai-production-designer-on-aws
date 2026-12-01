@@ -1,6 +1,6 @@
 //! `project.json` (schema `bt2plc/codesys-project@1`): everything an agent (via a CODESYS MCP
 //! server) or a human needs to build the CODESYS projects: device trees with exact DeviceIDs and
-//! parameter ids (taken from `HeadPLC_VASS_Sim.export` / `KUKA_VASS_Robot_Sim.export`), IO
+//! parameter ids (taken from `HeadPLC_Interlock_Sim.export` / `KUKA_PLC_Robot_Sim.export`), IO
 //! mappings, tasks, libraries, objects in creation order and the build steps.
 
 use std::net::Ipv4Addr;
@@ -445,14 +445,14 @@ fn slots(tag: Option<&str>, head: bool, safety_module: bool) -> Vec<Slot> {
                 channel: "Inputs".into(),
                 sub: None,
                 dir: "in",
-                variable: v("aVassInputData"),
+                variable: v("aPlcInputData"),
             },
             IoMap {
                 param_id: PARAM_OUT,
                 channel: "Outputs".into(),
                 sub: None,
                 dir: "out",
-                variable: v("aVassOutputData"),
+                variable: v("aPlcOutputData"),
             },
         ]
     } else {
@@ -462,14 +462,14 @@ fn slots(tag: Option<&str>, head: bool, safety_module: bool) -> Vec<Slot> {
                 channel: "Output Data".into(),
                 sub: None,
                 dir: "in",
-                variable: v("aVassOutputData"),
+                variable: v("aPlcOutputData"),
             },
             IoMap {
                 param_id: PARAM_OUT,
                 channel: "Input Data".into(),
                 sub: None,
                 dir: "out",
-                variable: v("aVassInputData"),
+                variable: v("aPlcInputData"),
             },
         ]
     };
@@ -499,7 +499,7 @@ fn slots(tag: Option<&str>, head: bool, safety_module: bool) -> Vec<Slot> {
         Slot {
             slot: 2,
             empty: false,
-            name: format!("VASS_DIO256{sfx}"),
+            name: format!("PLC_DIO256{sfx}"),
             module_id: Some("7"),
             ident: "16#00001000",
             profisafe: false,
@@ -776,7 +776,7 @@ pub fn manifest(plan: &CellPlan, cfg: &Config, projects: &[PlcProject]) -> Manif
                         &r.addr.device_name,
                         2,
                         "7",
-                        format!("VASS_DIO256_{}", r.addr.tag),
+                        format!("PLC_DIO256_{}", r.addr.tag),
                     ));
                 }
                 let controller = DeviceNode {
@@ -891,7 +891,7 @@ pub fn manifest(plan: &CellPlan, cfg: &Config, projects: &[PlcProject]) -> Manif
                     add_device("Ethernet", &dn),
                     set_params(&dn),
                     module(&dn, 1, "1", "SafeIO_FDIO64".into()),
-                    module(&dn, 2, "7", "VASS_DIO256".into()),
+                    module(&dn, 2, "7", "PLC_DIO256".into()),
                 ];
                 let container = if r.index == 0 {
                     "codesys-device".to_string()
@@ -939,10 +939,7 @@ pub fn manifest(plan: &CellPlan, cfg: &Config, projects: &[PlcProject]) -> Manif
             }
         }
     }
-    let gsdml = format!(
-        "profinet-headplc-robot-simulation/codesys-project/kuka-vass-device-simulator/gsdml/{}",
-        cfg.codesys.gsdml_file
-    );
+    let gsdml = format!("gsdml/{}", cfg.codesys.gsdml_file);
     let mut prerequisites = vec![Prerequisite {
         id: "gsdml",
         kind: "device_repository_install",

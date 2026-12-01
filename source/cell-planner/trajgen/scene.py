@@ -317,7 +317,7 @@ class Weld:
 
     @property
     def tool_axis(self) -> np.ndarray:
-        """Required tool axis in the world: R(weld_orientation) @ tool.axis (TCP frame -x for the stick tool)."""
+        """Required tool axis in the world: R(weld_orientation) @ tool.axis (TCP frame -x for the weld gun)."""
         return self.R @ self.axis_local
 
     def pre_weld(self, offset: float) -> np.ndarray:

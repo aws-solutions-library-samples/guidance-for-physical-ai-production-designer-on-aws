@@ -63,7 +63,7 @@ licence inventory is generated from those lock files for a release, not kept her
 
 | Component | Used for | Licence | Confirmed |
 |---|---|---|---|
-| [umarell](https://github.com/aws-samples/sample-industrial-multi-robot-agents) @ `8a02db9` (`source/deploy/umarell.pin`, `source/deploy/umarell-jam.pin`), with the upstream fixes of `source/cell-planner/docs/upstream/patches_8a02db9/` | the agentic planner and its planning tools (U3, umarell_jam) | MIT-0 | yes (its `LICENSE`) |
+| [umarell](https://github.com/aws-samples/sample-industrial-multi-robot-agents) @ `3acc7ca` (`source/deploy/umarell.pin`, `source/deploy/umarell-jam.pin`), with the upstream fixes of `source/cell-planner/docs/upstream/patches_3acc7ca/` | the agentic planner and its planning tools (U3, umarell_jam) | MIT-0 | yes (its `LICENSE`) |
 | The umarell patches of `source/deploy/umarell-public/` | applied to umarell's chat tree at deploy time (the trajectory MCP server on loopback) | MIT-0, as umarell | yes |
 | Kiro CLI 2.26.1 (`KIRO_VERSION` in `source/deploy/provision.sh`) | the agentic planner's agent, installed on the instance (checked by its sha256) | Kiro's terms ([kiro.dev](https://kiro.dev)); not redistributed | — |
 | Ubuntu 24.04 LTS (arm64), from Canonical's public AMI | the instance's operating system and its apt packages | the licences of its packages (Ubuntu's terms); not redistributed | — |

@@ -1160,7 +1160,7 @@ exit $code
         assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
 
         // A build gets the saved addresses. The form's default on a virtual cell is sim (its KUKA VCs run
-        // bt2krl's sim programs); vw-ks24 asked for, with robot sims, still builds the VW port's KRL.
+        // bt2krl's sim programs); techpkg asked for, with robot sims, still builds the tech package port's KRL.
         let codegen = codegen::CodegenService::with_sink(
             Arc::new(NoSink),
             f.service.config.clone(),
@@ -1173,7 +1173,7 @@ exit $code
         let request = BuildRequest {
             st_check: false,
             robot_sim: true,
-            profile: "vw-ks24".into(),
+            profile: "techpkg".into(),
             job_number: "byte".into(),
             ..BuildRequest::new(plan, &options.defaults)
         };
@@ -1194,16 +1194,16 @@ exit $code
         assert!(text.contains("192.168.100.21") && text.contains("weld-r1"), "{}: {}", program.path, &text[..text.len().min(2000)]);
         let (bytes, _) = codegen.file(&accepted.build_id, "plan2cell.toml").unwrap();
         let config: toml::Table = String::from_utf8(bytes).unwrap().parse().unwrap();
-        assert_eq!(config["build"]["profile"].as_str(), Some("vw-ks24"));
+        assert_eq!(config["build"]["profile"].as_str(), Some("techpkg"));
         assert!(config["plc"]["robot"].as_array().unwrap().iter().all(|r| r["safety_module"].as_bool() == Some(false)));
-        // The KRL of the VW port (a2717d1): the op index is the global BT_PKTNR.
+        // The KRL of the tech package port (a2717d1): the op index is the global BT_PKTNR.
         let krl: Vec<_> = info.files.iter().filter(|file| file.path.ends_with(".src") || file.path.ends_with(".dat")).collect();
         assert!(!krl.is_empty(), "{:#?}", info.files);
         let all: String = krl.iter().map(|file| String::from_utf8(codegen.file(&accepted.build_id, &file.path).unwrap().0).unwrap()).collect();
         let code = |l: &&str| l.split(';').next().unwrap_or_default().to_owned();
-        assert!(all.lines().map(|l| code(&l)).any(|c| c.contains("BT_PKTNR=1")), "the vw-ks24 KRL sets BT_PKTNR");
-        assert!(!all.lines().map(|l| code(&l)).any(|c| c.contains("P_PktNr_SPS")), "nor the vw_usr_r local P_PktNr_SPS (KSS 2137)");
-        assert!(!info.files.iter().any(|file| file.path.contains("RobotSim")), "vw-ks24: no robot simulator projects");
+        assert!(all.lines().map(|l| code(&l)).any(|c| c.contains("BT_PKTNR=1")), "the techpkg KRL sets BT_PKTNR");
+        assert!(!all.lines().map(|l| code(&l)).any(|c| c.contains("P_PktNr_SPS")), "nor the user routine's local P_PktNr_SPS (KSS 2137)");
+        assert!(!info.files.iter().any(|file| file.path.contains("RobotSim")), "techpkg: no robot simulator projects");
     }
 
     /// scene_fit's case: a configuration saved with plan2cell's defaults (the safety module, no

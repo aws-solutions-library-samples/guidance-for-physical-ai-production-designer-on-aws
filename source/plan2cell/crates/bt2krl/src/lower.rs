@@ -9,7 +9,7 @@ use crate::ir::{Folge, FolgeKind, Instr, OpBlock, Point, ms, r4};
 use crate::model::{self, RobotModel};
 use crate::motion;
 use crate::program::Program;
-use crate::vw::{self, Interlocks};
+use crate::techpkg::{self, Interlocks};
 
 /// Minimum time a step value stays visible to the head PLC.
 pub const MIN_STEP_MS: u64 = 50;
@@ -108,12 +108,12 @@ pub struct OpEstimate {
 #[derive(Clone, Debug)]
 pub struct Lowered {
     pub prod: Folge,
-    /// `None` in profile `vw-ks24`: VW `cell.src` refuses to start a Folge unless the robot is
+    /// `None` in profile `techpkg`: the tech package's `cell.src` refuses to start a Folge unless the robot is
     /// already at home, so a blind home Folge cannot work there (TASK 7.3, Home).
     pub home: Option<Folge>,
     pub estimates: Vec<OpEstimate>,
     pub warnings: Vec<String>,
-    /// Zone -> VW interlock index (profile `vw-ks24`).
+    /// Zone -> tech-package interlock index (profile `techpkg`).
     pub interlocks: Option<Interlocks>,
 }
 
@@ -137,10 +137,10 @@ pub fn lower(p: &Program, s: &RobotSetup, cfg: &Config, profile: Profile) -> Res
             p.protocol.profile
         )));
     }
-    let vwp = profile == Profile::VwKs24;
-    let interlocks = if vwp {
+    let tpp = profile == Profile::TechPkg;
+    let interlocks = if tpp {
         if p.ops.iter().any(|o| o.mask() & (1 << 31) != 0) {
-            return Err(vw::permit_error(p));
+            return Err(techpkg::permit_error(p));
         }
         Some(Interlocks::resolve(p, cfg)?)
     } else {
@@ -187,8 +187,8 @@ pub fn lower(p: &Program, s: &RobotSetup, cfg: &Config, profile: Profile) -> Res
     let mc = &cfg.motion;
     let vmax = &m.vmax;
     let mut points: Vec<Point> = Vec::new();
-    if vwp {
-        // P0 = home, as in every VW sample Folge (AUE_WAIT sets $H_POS here).
+    if tpp {
+        // P0 = home, as in every sample Folge of the tech package (AUE_WAIT sets $H_POS here).
         points.push(point("P0".into(), &home, s));
     }
     let mut home_point: Option<usize> = None;
@@ -203,13 +203,13 @@ pub fn lower(p: &Program, s: &RobotSetup, cfg: &Config, profile: Profile) -> Res
         let k = op.index;
         let mask = op.mask();
         let mut ins = Vec::new();
-        if vwp {
+        if tpp {
             ins.push(Instr::SetStep(k));
             if mask != 0 {
-                ins.push(Instr::VwLock(mask));
+                ins.push(Instr::TpLock(mask));
                 held |= mask;
-                if cfg.vw_ks24.online_stop {
-                    ins.push(Instr::VwOnlineStop(held));
+                if cfg.techpkg.online_stop {
+                    ins.push(Instr::TpOnlineStop(held));
                 }
             }
         } else {
@@ -228,10 +228,10 @@ pub fn lower(p: &Program, s: &RobotSetup, cfg: &Config, profile: Profile) -> Res
         let mut motion_s = 0.0;
         let n_points_before = points.len();
         let scale = op.velocity_scale;
-        if op.blind_home && vwp {
+        if op.blind_home && tpp {
             return Err(input(format!(
-                "op {k} {} is a blind MoveHome: profile vw-ks24 has no blind home move (VW \
-                 cell.src starts a Folge only when the robot is already at home). Re-plan with a \
+                "op {k} {} is a blind MoveHome: profile techpkg has no blind home move (the tech \
+                 package's cell.src starts a Folge only when the robot is already at home). Re-plan with a \
                  planned path home, or use profile sim",
                 op.operation_id
             )));
@@ -269,7 +269,7 @@ pub fn lower(p: &Program, s: &RobotSetup, cfg: &Config, profile: Profile) -> Res
             let last = *keep.last().expect("non-empty trajectory");
             for &i in &keep {
                 let q = w[i].q_deg.map(r4);
-                if i == 0 && (k > 1 || vwp) && dev <= 1e-4 {
+                if i == 0 && (k > 1 || tpp) && dev <= 1e-4 {
                     from = (q, w[0].t_s);
                     continue;
                 }
@@ -277,7 +277,7 @@ pub fn lower(p: &Program, s: &RobotSetup, cfg: &Config, profile: Profile) -> Res
                 let dt = (w[i].t_s - from.1) / scale;
                 let v = motion::vel_pct(&dq, dt, vmax, mc);
                 motion_s += motion::seg_time(&dq, v, vmax);
-                let pn = if vwp { points.len() } else { points.len() + 1 };
+                let pn = if tpp { points.len() } else { points.len() + 1 };
                 points.push(point(format!("P{pn}"), &q, s));
                 ins.push(Instr::Move {
                     point: points.len() - 1,
@@ -295,29 +295,29 @@ pub fn lower(p: &Program, s: &RobotSetup, cfg: &Config, profile: Profile) -> Res
         if hold > 0 {
             ins.push(Instr::Hold(hold));
         }
-        if vwp
-            && !cfg.vw_ks24.weld_call.is_empty()
-            && op.operation_type() == cfg.vw_ks24.weld_op_type
+        if tpp
+            && !cfg.techpkg.weld_call.is_empty()
+            && op.operation_type() == cfg.techpkg.weld_op_type
         {
-            ins.push(Instr::VwTechCall(cfg.vw_ks24.weld_call.clone()));
+            ins.push(Instr::TpTechCall(cfg.techpkg.weld_call.clone()));
         }
         let est_ms = delay + ms(motion_s) + hold;
         if est_ms < MIN_STEP_MS {
             ins.push(Instr::Dwell(MIN_STEP_MS));
         }
-        if vwp {
-            if is_last && cfg.vw_ks24.makro15 > 0 {
-                ins.push(Instr::VwMakro15);
+        if tpp {
+            if is_last && cfg.techpkg.makro15 > 0 {
+                ins.push(Instr::TpMakro15);
             }
             if mask != 0 {
-                ins.push(Instr::VwUnlock(mask));
+                ins.push(Instr::TpUnlock(mask));
                 held &= !mask;
-                if cfg.vw_ks24.online_stop {
-                    ins.push(Instr::VwOnlineStop(held));
+                if cfg.techpkg.online_stop {
+                    ins.push(Instr::TpOnlineStop(held));
                 }
-                // The VW scheme has no 4-phase handshake: hold the release level long enough
+                // The tech-package scheme has no 4-phase handshake: hold the release level long enough
                 // for the head PLC to see it and drop its grant before the next step.
-                ins.push(Instr::Dwell(cfg.vw_ks24.release_dwell_ms));
+                ins.push(Instr::Dwell(cfg.techpkg.release_dwell_ms));
             }
         } else if mask != 0 {
             ins.push(Instr::Release(mask));
@@ -369,25 +369,25 @@ pub fn lower(p: &Program, s: &RobotSetup, cfg: &Config, profile: Profile) -> Res
         tool: s.tool_no,
         base: s.base_no,
     };
-    let (prologue, epilogue, home_folge) = if vwp {
-        // The VW template: AUE_INIT, P0 (= home, 10 %), "wait for Folge start", cycle start,
+    let (prologue, epilogue, home_folge) = if tpp {
+        // The tech-package template: AUE_INIT, P0 (= home, 10 %), "wait for Folge start", cycle start,
         // the ops, AUE_END. P0 is the first point of the first op (TASK 7.3).
         let mut pro = vec![
-            Instr::VwAueInit,
-            Instr::VwP0 { point: 0 },
-            Instr::VwAueWait,
-            Instr::VwCycleStart {
+            Instr::TpAueInit,
+            Instr::TpP0 { point: 0 },
+            Instr::TpAueWait,
+            Instr::TpCycleStart {
                 mask: all_mask,
-                makro50: cfg.vw_ks24.makro50,
+                makro50: cfg.techpkg.makro50,
             },
         ];
-        if cfg.vw_ks24.plan_id_byte != 0 {
+        if cfg.techpkg.plan_id_byte != 0 {
             pro.push(Instr::CheckPlan(p.plan_id()));
         }
-        if cfg.vw_ks24.online_stop {
-            pro.push(Instr::VwOnlineStop(0));
+        if cfg.techpkg.online_stop {
+            pro.push(Instr::TpOnlineStop(0));
         }
-        (pro, vec![Instr::SetStep(0), Instr::VwAueEnd], None)
+        (pro, vec![Instr::SetStep(0), Instr::TpAueEnd], None)
     } else {
         let mut pro = vec![init.clone(), Instr::CheckPlan(p.plan_id()), Instr::Running];
         if p.ops.first().is_some_and(|o| !o.blind_home) {

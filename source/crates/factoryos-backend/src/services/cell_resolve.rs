@@ -1197,13 +1197,9 @@ pub(crate) mod tests {
         let dir = crate::services::tcp::tests::TestDir::new();
         let catalogue = dir.path().join("catalogue");
         let urdf = crate::services::tcp::tests::write_catalogue(&catalogue, true);
-        // The release's catalogue (tool_catalogues looks there too) ships a sticktool sidecar: it
-        // counts for this robot's hash already.
-        let release = tool_catalogues(&urdf, &catalogue.join("scenes"));
-        assert_ne!(robot_hash(&urdf, &release), package_hash(&urdf), "the release's sticktool/planner.yaml");
         let tools = ToolCatalogues::new([catalogue.clone()]);
         assert_eq!(robot_hash(&urdf, &tools), package_hash(&urdf), "no sidecar: the package's hash");
-        let sidecar = catalogue.join("urdf-tool-collection/sticktool").join(crate::services::tcp::TOOL_SIDECAR);
+        let sidecar = catalogue.join("urdf-tool-collection/WELDING_GUN").join(crate::services::tcp::TOOL_SIDECAR);
         std::fs::write(&sidecar, "tool_link_radius: 0.02\n").unwrap();
         let with = robot_hash(&urdf, &tools);
         assert_ne!(with, package_hash(&urdf));
@@ -1218,7 +1214,7 @@ pub(crate) mod tests {
         let dir = crate::services::tcp::tests::TestDir::new();
         let catalogue = dir.path().join("catalogue");
         let urdf = crate::services::tcp::tests::write_catalogue(&catalogue, true);
-        // Not the release's catalogue: it has a sidecar for the sticktool.
+        // This catalogue only, not the release's.
         let tools = ToolCatalogues::new([catalogue.clone()]);
         assert_eq!(robot_hash(&urdf, &tools), package_hash(&urdf), "no sidecar: the package's hash");
         let model = catalogue.join("urdf-robot-collection/kr240");
@@ -1272,9 +1268,9 @@ pub(crate) mod tests {
         let r = resolve_root(&root, &catalogue.join("scenes")).unwrap();
         assert_eq!((r.kind, r.fitted_scene.as_deref()), (CellKind::Reference, Some("welding_cell_2_small")));
         assert_eq!(r.scene_path, catalogue.join("scenes/welding_cell_2_small/scene.yaml"));
-        let urdf = catalogue.join("urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf");
+        let urdf = catalogue.join("urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf");
         let robots: Vec<_> = r.robots.iter().map(|a| (a.scene_id.as_str(), a.urdf.clone())).collect();
-        assert_eq!(robots, [("kr240r2900__sticktool", urdf.clone()), ("kr240r2900__sticktool_2", urdf.clone())]);
+        assert_eq!(robots, [("kr240r2900__WELDING_GUN", urdf.clone()), ("kr240r2900__WELDING_GUN_2", urdf.clone())]);
         let fixtures: Vec<_> = r.fixtures.iter().map(|a| (a.scene_id.as_str(), a.urdf.clone(), a.product_json.clone())).collect();
         let fixture = catalogue.join("urdf-fixture-collection/car_door_fixture/car_door_fixture.urdf");
         assert_eq!(fixtures, [("car_door_fixture", fixture, None)]);
@@ -1285,7 +1281,7 @@ pub(crate) mod tests {
         for file in [
             "scene.yaml",
             "cell.yaml",
-            "robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf",
+            "robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf",
             "fixtures/car_door_fixture/car_door_fixture.urdf",
             "fixtures/car_door_fixture/meshes/car_door_fixture.obj",
             "floorplans/hall-a-floor-plan/hall-a-floor-plan.obj",
@@ -1301,6 +1297,9 @@ pub(crate) mod tests {
             let tcp = model.tcp.as_ref().unwrap();
             assert_eq!((tcp.source.clone(), tcp.tip_link.as_str()), (crate::services::tcp::TcpSource::Frame, "like_kr240r2900_link_6"));
             assert!(model.pedestal.is_none() && model.base[2] == 0.0, "{model:?}");
+            // The release's tool sidecar is the one the cell's robots get.
+            let tool = model.tool.as_ref().map(|t| (t.tool.as_str(), t.path.clone()));
+            assert_eq!(tool, Some(("WELDING_GUN", catalogue.join("urdf-tool-collection/WELDING_GUN/planner.yaml"))), "{model:?}");
         }
 
         // One program, 15 welds; umarell_jam (cell planner umarell_jam/cell.py check_program) rejects a weld whose

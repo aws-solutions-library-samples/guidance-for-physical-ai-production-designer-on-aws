@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<robot name="WELDING_GUN">
+  <!-- Stud welding gun (Tucker-style head) mounted by its base plate and KUKA flange adapter straight onto the robot
+       flange; origin = the docking interface (centre of the flange), +z out along the flange axis, the gun axis +x. One visual per collision group: the Robo Dresser makes one convex hull per visual, so these
+       five are the tool's collision model (dress with hull "tight", or the 5 % buffer reaches past the TCP). -->
+  <link name="WeldingGunWithMount">
+    <visual name="housing">
+      <geometry>
+        <mesh filename="./meshes/housing.obj"/>
+      </geometry>
+    </visual>
+    <visual name="barrel">
+      <geometry>
+        <mesh filename="./meshes/barrel.obj"/>
+      </geometry>
+    </visual>
+    <visual name="tip">
+      <geometry>
+        <mesh filename="./meshes/tip.obj"/>
+      </geometry>
+    </visual>
+    <visual name="contact_arm">
+      <geometry>
+        <mesh filename="./meshes/contact_arm.obj"/>
+      </geometry>
+    </visual>
+    <visual name="mount_adapter">
+      <geometry>
+        <mesh filename="./meshes/mount_adapter.obj"/>
+      </geometry>
+    </visual>
+    <collision name="housing">
+      <geometry>
+        <mesh filename="./meshes/housing.obj"/>
+      </geometry>
+    </collision>
+    <collision name="barrel">
+      <geometry>
+        <mesh filename="./meshes/barrel.obj"/>
+      </geometry>
+    </collision>
+    <collision name="tip">
+      <geometry>
+        <mesh filename="./meshes/tip.obj"/>
+      </geometry>
+    </collision>
+    <collision name="contact_arm">
+      <geometry>
+        <mesh filename="./meshes/contact_arm.obj"/>
+      </geometry>
+    </collision>
+    <collision name="mount_adapter">
+      <geometry>
+        <mesh filename="./meshes/mount_adapter.obj"/>
+      </geometry>
+    </collision>
+  </link>
+  <!-- Tool centre point: on the chuck axis at the gun's front plane (the contact foot's face, 3 mm ahead of the copper
+       jaws), in the docking-interface frame. The gun works along +x, at 90 deg to the flange axis: the frame is turned
+       180 deg about z so its -x (the planners' approach direction) points out of the tip. Plan with tip_link: tcp. -->
+  <link name="tcp"/>
+  <joint name="tcp_joint" type="fixed">
+    <origin xyz="0.297314 0.000000 0.250936" rpy="0 0 3.14159265"/>
+    <parent link="WeldingGunWithMount"/>
+    <child link="tcp"/>
+  </joint>
+</robot>

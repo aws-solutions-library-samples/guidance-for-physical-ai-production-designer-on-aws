@@ -2,7 +2,7 @@
 //!
 //! A tool URDF declares its TCP as a link named `tcp` (or `<something>_tcp`), reached from the
 //! tool's root link (its docking interface, see the catalogue's NOTE.md) through fixed joints.
-//! Its origin is the working point (a stick tool's electrode tip), its axes the tool's own.
+//! Its origin is the working point (a welding gun's electrode tip), its axes the tool's own.
 //!
 //! Dressing mounts the tool on the robot's flange link; [`crate::merge`] then adds a fixed joint
 //! [`TCP_JOINT`] from the flange link to a [`TCP_LINK`] link at the declared point, with the

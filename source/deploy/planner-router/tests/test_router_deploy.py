@@ -19,7 +19,7 @@ from test_router import RouterBase  # noqa: E402
 # The backend's report for scene_fit's export of 2026-10-16 (gateway 0.0.0.0, safety module on the KUKA VCs).
 SCENE_FIT = {
     "cell": "scene_fit", "build": "20261016T174822044Z-bt_1792156523_scene_fit", "planId": "16#A1BE",
-    "profile": "vw-ks24", "ok": False, "fails": 2, "warns": 0, "target": "the virtual cell (2 KUKA VC(s))",
+    "profile": "techpkg", "ok": False, "fails": 2, "warns": 0, "target": "the virtual cell (2 KUKA VC(s))",
     "rules": [
         {"id": "export.files", "title": "Export complete", "scope": "export", "status": "pass", "message": "ok"},
         {"id": "cell.safety", "title": "Safety settings the KUKA VCs can satisfy", "scope": "cell", "status": "fail",

@@ -1669,7 +1669,7 @@ fn a_device_without_slots_gets_its_modules_by_module_id() {
         rep.stages[0]
             .notes
             .iter()
-            .any(|x| x.contains("module VASS_DIO256 (module id 7) added")),
+            .any(|x| x.contains("module PLC_DIO256 (module id 7) added")),
         "{:?}",
         rep.stages[0].notes
     );

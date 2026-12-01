@@ -8,7 +8,7 @@
 //! krl = true
 //!
 //! [plc]            # exactly bt2plc.toml (cell, protocol, timing, network, codesys, robot_sim, [[plc.robot]])
-//! [krl]            # exactly bt2krl.toml (output, motion, sim, vw_ks24, [[krl.robot]])
+//! [krl]            # exactly bt2krl.toml (output, motion, sim, techpkg, [[krl.robot]])
 //! ```
 //!
 //! Every field is optional except what bt2krl needs per robot (`[[krl.robot]] e_axes`) when KRL
@@ -111,7 +111,7 @@ impl BuildConfig {
              #   e_axes = \"none\"            # or \"fixed\" with e_values = [...]\n\
              #   model = \"KR240R2900_ULTRA\"  # or [[plc.robot]] model\n\
              #\n\
-             # Profile vw-ks24 (real VW KS24 robots) also wants the zone -> interlock map:\n\
+             # Profile techpkg (the line's production robots) also wants the zone -> interlock map:\n\
              #   [[plc.robot]]\n\
              #   ns = \"robot1\"\n\
              #   interlocks = { IL01 = 1, IL02 = 11 }\n\
@@ -147,12 +147,12 @@ mod tests {
     #[test]
     fn sections_are_the_tool_configs() {
         let c = BuildConfig::parse(
-            "[build]\nprofile = \"vw-ks24\"\nkrl = false\n\
+            "[build]\nprofile = \"techpkg\"\nkrl = false\n\
              [plc.cell]\nprod_folge = 12\n\
              [[krl.robot]]\nns = \"r\"\ne_axes = \"none\"\n",
         )
         .unwrap();
-        assert_eq!(c.build.profile, Profile::VwKs24);
+        assert_eq!(c.build.profile, Profile::TechPkg);
         assert!(!c.options().krl);
         assert_eq!(c.plc.cell.prod_folge, 12);
         assert_eq!(c.krl.robots[0].ns, "r");

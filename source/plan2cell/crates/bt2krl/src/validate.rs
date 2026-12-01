@@ -33,7 +33,7 @@ pub struct CheckCtx {
     /// Signals generated code must never write (profile tables).
     pub reserved_out: Vec<(u16, u16)>,
     pub reserved_in: Vec<(u16, u16)>,
-    /// `$OUT` of REQUEST bit 0 / `$IN` of GRANT bit 0 (sim) or the VW request / grant bases.
+    /// `$OUT` of REQUEST bit 0 / `$IN` of GRANT bit 0 (sim) or the tech-package request / grant bases.
     pub request_base: u16,
     pub grant_base: u16,
     /// Relative path (without extension) of the production Folge, e.g. `KRC/R1/Folgen/folge11`.
@@ -49,8 +49,8 @@ fn step_prefix_default() -> String {
 }
 
 impl CheckCtx {
-    fn vw(&self) -> bool {
-        self.profile == "vw-ks24"
+    fn techpkg(&self) -> bool {
+        self.profile == "techpkg"
     }
 }
 
@@ -275,11 +275,11 @@ struct OpState {
     rel_waited: bool,
 }
 
-/// Per-op protocol order of the production Folge in profile `vw-ks24`: one step write per op in
+/// Per-op protocol order of the production Folge in profile `techpkg`: one step write per op in
 /// +1 order, the interlocks locked (request + MAKRO20 handshake) before the op's first motion and
 /// released after its last motion and its hold, exact stop at the last point, and no interlock
-/// signal written outside the VWSTART / VWLOCK / VWUNLOCK folds.
-fn check_protocol_vw(name: &str, text: &str, c: &CheckCtx, e: &mut Vec<String>) {
+/// signal written outside the TPSTART / TPLOCK / TPUNLOCK folds.
+fn check_protocol_techpkg(name: &str, text: &str, c: &CheckCtx, e: &mut Vec<String>) {
     #[derive(Default)]
     struct Op {
         k: u16,
@@ -330,12 +330,12 @@ fn check_protocol_vw(name: &str, text: &str, c: &CheckCtx, e: &mut Vec<String>) 
             let w: Vec<&str> = t.split_whitespace().collect();
             fold.push(w.first().copied().unwrap_or("").to_string());
             match w.as_slice() {
-                ["VWLOCK", m] | ["VWUNLOCK", m] => {
+                ["TPLOCK", m] | ["TPUNLOCK", m] => {
                     let mask = crate::program::parse_hex(m).unwrap_or(u64::MAX) as u32;
                     match cur.as_mut() {
                         None => e.push(format!("{at}: {} outside an op", w[0])),
                         Some(o) => {
-                            if w[0] == "VWLOCK" {
+                            if w[0] == "TPLOCK" {
                                 o.locked |= mask;
                                 if o.moved {
                                     o.lock_after_move = true;
@@ -362,7 +362,7 @@ fn check_protocol_vw(name: &str, text: &str, c: &CheckCtx, e: &mut Vec<String>) 
         }
         let in_il_fold = fold
             .iter()
-            .any(|f| matches!(f.as_str(), "VWLOCK" | "VWUNLOCK" | "VWSTART" | "VWP0"));
+            .any(|f| matches!(f.as_str(), "TPLOCK" | "TPUNLOCK" | "TPSTART" | "TPP0"));
         if let Some(k) = l.strip_prefix(&c.step_prefix) {
             let Ok(k) = k.parse::<u16>() else {
                 e.push(format!(
@@ -398,8 +398,8 @@ fn check_protocol_vw(name: &str, text: &str, c: &CheckCtx, e: &mut Vec<String>) 
         if ptp_target(l).is_some() {
             match cur.as_mut() {
                 None => {
-                    // P0 of the VW template is the only motion outside an op.
-                    if !fold.iter().any(|f| f == "VWP0") {
+                    // P0 of the tech-package template is the only motion outside an op.
+                    if !fold.iter().any(|f| f == "TPP0") {
                         e.push(format!("{at}: motion outside an op"));
                     }
                 }
@@ -427,7 +427,7 @@ fn check_protocol_vw(name: &str, text: &str, c: &CheckCtx, e: &mut Vec<String>) 
             for v in indices(l, "$OUT[") {
                 if (41..=56).contains(&v) || (81..=96).contains(&v) {
                     e.push(format!(
-                        "{at}: interlock signal $OUT[{v}] written outside a VWLOCK/VWUNLOCK/VWSTART fold"
+                        "{at}: interlock signal $OUT[{v}] written outside a TPLOCK/TPUNLOCK/TPSTART fold"
                     ));
                 }
             }
@@ -650,8 +650,8 @@ pub fn validate(files: &BTreeMap<String, String>, c: &CheckCtx) -> Vec<String> {
             e.push(format!("{stem}.dat: point {d} is declared but never used"));
         }
         if stem == c.production {
-            if c.vw() {
-                check_protocol_vw(rel, text, c, &mut e);
+            if c.techpkg() {
+                check_protocol_techpkg(rel, text, c, &mut e);
             } else {
                 check_protocol(rel, text, c, &mut e);
             }

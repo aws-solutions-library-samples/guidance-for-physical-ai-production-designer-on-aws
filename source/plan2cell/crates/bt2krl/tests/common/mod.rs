@@ -37,9 +37,9 @@ pub fn test_cfg() -> Config {
     .unwrap()
 }
 
-pub fn vw_cfg() -> Config {
+pub fn techpkg_cfg() -> Config {
     Config::load(
-        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/bt2krl-vw.toml"),
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/bt2krl-techpkg.toml"),
     )
     .unwrap()
 }

@@ -69,8 +69,8 @@ async fn read(State(state): State<AppState>, Query(query): Query<CellQuery>) -> 
 async fn init(State(state): State<AppState>, Json(request): Json<InitProcess>) -> Result<Json<ProcessView>, HttpError> {
     let (cell, root) = cell_root(&state.config, request.cell.as_deref())?;
     let profile = if request.profile.trim().is_empty() { "sim" } else { request.profile.trim() };
-    if !["sim", "vw-ks24"].contains(&profile) {
-        return Err((StatusCode::BAD_REQUEST, format!("profile {profile}: sim or vw-ks24")));
+    if !["sim", "techpkg"].contains(&profile) {
+        return Err((StatusCode::BAD_REQUEST, format!("profile {profile}: sim or techpkg")));
     }
     let path = root.join(FILE);
     if path.exists() && !request.overwrite {
@@ -158,14 +158,14 @@ fn merge(doc: &mut toml::Table, definition: &ProcessDefinition) -> Vec<String> {
         }
     }
     if let Some((name, p)) = definition.processes.iter().find(|(_, p)| !p.weld_call.trim().is_empty()) {
-        if definition.profile == "vw-ks24" {
-            let vw = krl.entry("vw_ks24").or_insert_with(|| Value::Table(toml::Table::new()));
-            if let Some(vw) = vw.as_table_mut() {
-                vw.insert("weld_call".into(), Value::String(p.weld_call.clone()));
-                vw.insert("weld_op_type".into(), Value::String(p.op_type.clone()));
+        if definition.profile == "techpkg" {
+            let line = krl.entry("techpkg").or_insert_with(|| Value::Table(toml::Table::new()));
+            if let Some(line) = line.as_table_mut() {
+                line.insert("weld_call".into(), Value::String(p.weld_call.clone()));
+                line.insert("weld_op_type".into(), Value::String(p.op_type.clone()));
             }
         } else {
-            notes.push(format!("processes.{name}.weld_call: only the vw-ks24 profile emits a weld call (profile {})", definition.profile));
+            notes.push(format!("processes.{name}.weld_call: only the techpkg profile emits a weld call (profile {})", definition.profile));
         }
     }
     let robots = krl.entry("robot").or_insert_with(|| Value::Array(Vec::new()));
@@ -201,7 +201,7 @@ mod tests {
     #[test]
     fn merges_into_plan2cell_toml() {
         let mut doc: toml::Table = toml::from_str("[[krl.robot]]\nns = \"robot1\"\ne_axes = \"none\"\n\n[plc]\nfoo = 1\n").unwrap();
-        let mut def: ProcessDefinition = serde_yaml::from_str(&sample_yaml("vw-ks24", &[])).unwrap();
+        let mut def: ProcessDefinition = serde_yaml::from_str(&sample_yaml("techpkg", &[])).unwrap();
         def.telegram.in_base = 512;
         def.robots[0].tool_no = Some(3);
         let notes = merge(&mut doc, &def);

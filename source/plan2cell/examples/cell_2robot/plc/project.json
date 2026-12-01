@@ -19,7 +19,7 @@
     {
       "id": "gsdml",
       "kind": "device_repository_install",
-      "file": "profinet-headplc-robot-simulation/codesys-project/kuka-vass-device-simulator/gsdml/GSDML-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030.xml",
+      "file": "gsdml/GSDML-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030.xml",
       "needed_by": [
         "head_plc"
       ],
@@ -278,7 +278,7 @@
                       },
                       {
                         "slot": 2,
-                        "name": "VASS_DIO256_R1",
+                        "name": "PLC_DIO256_R1",
                         "module_id": "7",
                         "ident": "16#00001000",
                         "profisafe": false,
@@ -287,13 +287,13 @@
                             "param_id": 77824,
                             "channel": "Inputs",
                             "dir": "in",
-                            "variable": "Application.GVL_IO.aVassInputData_R1"
+                            "variable": "Application.GVL_IO.aPlcInputData_R1"
                           },
                           {
                             "param_id": 81920,
                             "channel": "Outputs",
                             "dir": "out",
-                            "variable": "Application.GVL_IO.aVassOutputData_R1"
+                            "variable": "Application.GVL_IO.aPlcOutputData_R1"
                           }
                         ]
                       }
@@ -466,13 +466,13 @@
         },
         {
           "order": 11,
-          "name": "FB_VassRobot",
+          "name": "FB_PlcRobot",
           "kind": "pou",
           "pou_type": "function_block",
           "language": "ST",
           "parent": "Application",
-          "declaration": "codesys/head/POU/FB_VassRobot.st",
-          "implementation": "codesys/head/POU/FB_VassRobot_Body.st",
+          "declaration": "codesys/head/POU/FB_PlcRobot.st",
+          "implementation": "codesys/head/POU/FB_PlcRobot_Body.st",
           "origin": "template"
         },
         {
@@ -555,7 +555,7 @@
           "device": "kuka_robi1",
           "slot": 2,
           "module_id": "7",
-          "name": "VASS_DIO256_R1"
+          "name": "PLC_DIO256_R1"
         },
         {
           "op": "ensure_libraries",
@@ -594,7 +594,7 @@
           "ST_Ticket",
           "GVL_Cell",
           "GVL_IO",
-          "FB_VassRobot",
+          "FB_PlcRobot",
           "FB_ZoneArbiter",
           "FB_Cell",
           "PLC_PRG"
@@ -806,7 +806,7 @@
                   },
                   {
                     "slot": 2,
-                    "name": "VASS_DIO256",
+                    "name": "PLC_DIO256",
                     "module_id": "7",
                     "ident": "16#00001000",
                     "profisafe": false,
@@ -815,13 +815,13 @@
                         "param_id": 77824,
                         "channel": "Output Data",
                         "dir": "in",
-                        "variable": "Application.GVL_IO.aVassOutputData"
+                        "variable": "Application.GVL_IO.aPlcOutputData"
                       },
                       {
                         "param_id": 81920,
                         "channel": "Input Data",
                         "dir": "out",
-                        "variable": "Application.GVL_IO.aVassInputData"
+                        "variable": "Application.GVL_IO.aPlcInputData"
                       }
                     ]
                   }
@@ -944,6 +944,38 @@
         },
         {
           "order": 5,
+          "name": "ST_PLC_ControlWord",
+          "kind": "dut",
+          "parent": "Application",
+          "declaration": "codesys/robots/robot1/DUT/ST_PLC_ControlWord.st",
+          "origin": "template"
+        },
+        {
+          "order": 6,
+          "name": "ST_PLC_OutputTelegram",
+          "kind": "dut",
+          "parent": "Application",
+          "declaration": "codesys/robots/robot1/DUT/ST_PLC_OutputTelegram.st",
+          "origin": "template"
+        },
+        {
+          "order": 7,
+          "name": "ST_PLC_StatusWord",
+          "kind": "dut",
+          "parent": "Application",
+          "declaration": "codesys/robots/robot1/DUT/ST_PLC_StatusWord.st",
+          "origin": "template"
+        },
+        {
+          "order": 8,
+          "name": "ST_PLC_InputTelegram",
+          "kind": "dut",
+          "parent": "Application",
+          "declaration": "codesys/robots/robot1/DUT/ST_PLC_InputTelegram.st",
+          "origin": "template"
+        },
+        {
+          "order": 9,
           "name": "ST_PROFIsafe_Trailer",
           "kind": "dut",
           "parent": "Application",
@@ -951,7 +983,7 @@
           "origin": "template"
         },
         {
-          "order": 6,
+          "order": 10,
           "name": "ST_SafeInput",
           "kind": "dut",
           "parent": "Application",
@@ -959,43 +991,11 @@
           "origin": "template"
         },
         {
-          "order": 7,
+          "order": 11,
           "name": "ST_SafeOutput",
           "kind": "dut",
           "parent": "Application",
           "declaration": "codesys/robots/robot1/DUT/ST_SafeOutput.st",
-          "origin": "template"
-        },
-        {
-          "order": 8,
-          "name": "ST_VASS_ControlWord",
-          "kind": "dut",
-          "parent": "Application",
-          "declaration": "codesys/robots/robot1/DUT/ST_VASS_ControlWord.st",
-          "origin": "template"
-        },
-        {
-          "order": 9,
-          "name": "ST_VASS_OutputTelegram",
-          "kind": "dut",
-          "parent": "Application",
-          "declaration": "codesys/robots/robot1/DUT/ST_VASS_OutputTelegram.st",
-          "origin": "template"
-        },
-        {
-          "order": 10,
-          "name": "ST_VASS_StatusWord",
-          "kind": "dut",
-          "parent": "Application",
-          "declaration": "codesys/robots/robot1/DUT/ST_VASS_StatusWord.st",
-          "origin": "template"
-        },
-        {
-          "order": 11,
-          "name": "ST_VASS_InputTelegram",
-          "kind": "dut",
-          "parent": "Application",
-          "declaration": "codesys/robots/robot1/DUT/ST_VASS_InputTelegram.st",
           "origin": "template"
         },
         {
@@ -1065,13 +1065,13 @@
         },
         {
           "order": 19,
-          "name": "FB_VASS_DeviceSimulator",
+          "name": "FB_PLC_DeviceSimulator",
           "kind": "pou",
           "pou_type": "function_block",
           "language": "ST",
           "parent": "Application",
-          "declaration": "codesys/robots/robot1/POU/FB_VASS_DeviceSimulator.st",
-          "implementation": "codesys/robots/robot1/POU/FB_VASS_DeviceSimulator_Body.st",
+          "declaration": "codesys/robots/robot1/POU/FB_PLC_DeviceSimulator.st",
+          "implementation": "codesys/robots/robot1/POU/FB_PLC_DeviceSimulator_Body.st",
           "origin": "template"
         },
         {
@@ -1123,7 +1123,7 @@
           "device": "kuka_robi1",
           "slot": 2,
           "module_id": "7",
-          "name": "VASS_DIO256"
+          "name": "PLC_DIO256"
         },
         {
           "op": "ensure_libraries",
@@ -1156,13 +1156,13 @@
           "E_ProgramState",
           "E_RobotMode",
           "ST_OpDef",
+          "ST_PLC_ControlWord",
+          "ST_PLC_OutputTelegram",
+          "ST_PLC_StatusWord",
+          "ST_PLC_InputTelegram",
           "ST_PROFIsafe_Trailer",
           "ST_SafeInput",
           "ST_SafeOutput",
-          "ST_VASS_ControlWord",
-          "ST_VASS_OutputTelegram",
-          "ST_VASS_StatusWord",
-          "ST_VASS_InputTelegram",
           "ST_Waypoint",
           "GVL_DeviceParams",
           "GVL_IO",
@@ -1170,7 +1170,7 @@
           "FB_JointAngleEncoder",
           "FB_PROFIsafe_Simulator",
           "FB_ProgramPlayer",
-          "FB_VASS_DeviceSimulator",
+          "FB_PLC_DeviceSimulator",
           "PLC_PRG"
         ],
         "devices": [

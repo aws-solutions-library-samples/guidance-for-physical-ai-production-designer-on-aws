@@ -63,28 +63,28 @@ In a fresh clone, run `scripts/fetch-rerun.sh` once first: cargo resolves the wh
 
 | Robot | Tool |
 |-------|------|
-| `urdf-viz assets/catalogue/urdf-robot-collection/kr240r2900/kr240r2900.urdf` | `urdf-viz assets/catalogue/urdf-tool-collection/sticktool/sticktool.urdf` |
-| 6-DOF robot arm. The last joint defines the end-effector flange. | Origin (0,0,0) is the centre of the tool's docking interface; `sticktool` also declares a `tcp` link at its working point. |
+| `urdf-viz assets/catalogue/urdf-robot-collection/kr240r2900/kr240r2900.urdf` | `urdf-viz assets/catalogue/urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf` |
+| 6-DOF robot arm. The last joint defines the end-effector flange. | Origin (0,0,0) is the centre of the tool's docking interface; `WELDING_GUN` also declares a `tcp` link at its working point. |
 
 ### Step 2: Dress the robot
 
 ```sh
 RUST_LOG=info urdf-robo-dresser dress \
   --robot  assets/catalogue/urdf-robot-collection/kr240r2900/kr240r2900.urdf \
-  --tool   assets/catalogue/urdf-tool-collection/sticktool/sticktool.urdf \
-  --output /tmp/kr240r2900__sticktool/kr240r2900__sticktool.urdf \
+  --tool   assets/catalogue/urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf \
+  --output /tmp/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf \
   --view
 ```
 
 Output (the `INFO` lines go to stderr, the last two to stdout):
 
 ```
-[… INFO  urdf_robo_dresser::collision] Generated 5 collision hulls for link 'World' (Medium)
+[… INFO  urdf_robo_dresser::collision] Generated 5 collision hulls for link 'WeldingGunWithMount' (Medium)
 [… INFO  urdf_robo_dresser::collision] Generated 1 collision hulls for link 'like_kr240r2900_base_link' (Medium)
 … one such line each for like_kr240r2900_link_1 … like_kr240r2900_link_6
 [… INFO  urdf_robo_dresser::merger] Auto-orient: loaded 5 mesh components into RAM
 [… INFO  urdf_robo_dresser::merger] Auto-orient: picked [X, Y, Z] (normal_dot=…, centroid_outward=…, intersections=…)
-Dressed URDF written to /tmp/kr240r2900__sticktool/kr240r2900__sticktool.urdf
+Dressed URDF written to /tmp/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
 Opening urdf-viz...
 ```
 
@@ -101,8 +101,8 @@ The tool orientation was determined automatically. The viewer opens immediately 
 The output is fully self-contained — all meshes are copied into the output directory:
 
 ```
-/tmp/kr240r2900__sticktool/
-├── kr240r2900__sticktool.urdf     # robot + tool (tool geometry on like_kr240r2900_link_6), tcp frame, <reach_envelope>
+/tmp/kr240r2900__WELDING_GUN/
+├── kr240r2900__WELDING_GUN.urdf     # robot + tool (tool geometry on like_kr240r2900_link_6), tcp frame, <reach_envelope>
 └── meshes/
     ├── robot/                     # robot visual meshes (+ .mtl), one convex hull per visual mesh
     │   ├── like_kr240r2900_*_visuals_*.obj
@@ -222,7 +222,7 @@ urdf-robo-dresser batch --catalogue assets/catalogue --output /tmp/all-dressed
 
 ```
 Found 1 robot(s) and 1 tool(s)
-  kr240r2900__sticktool -> /tmp/all-dressed/kr240r2900__sticktool/kr240r2900__sticktool.urdf
+  kr240r2900__WELDING_GUN -> /tmp/all-dressed/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
 
 Batch complete: 1 success, 0 failed
 ```
@@ -256,7 +256,7 @@ urdf-robo-dresser validate <URDF_PATH> [--tool]
 urdf-robo-dresser validate assets/catalogue/urdf-robot-collection/kr240r2900/kr240r2900.urdf
 # Valid URDF: 8 links, 7 joints
 
-urdf-robo-dresser validate --tool assets/catalogue/urdf-tool-collection/sticktool/sticktool.urdf
+urdf-robo-dresser validate --tool assets/catalogue/urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf
 # Valid URDF: 2 links, 1 joints
 ```
 
@@ -277,7 +277,7 @@ urdf-robo-dresser list --catalogue assets/catalogue --json
     {"name": "kr240r2900", "flange": "like_kr240r2900_link_6", "joints": 7, "links": 8, "status": "valid"}
   ],
   "tools": [
-    {"name": "sticktool", "visuals": 5, "status": "valid"}
+    {"name": "WELDING_GUN", "visuals": 5, "status": "valid"}
   ]
 }
 ```
@@ -331,13 +331,13 @@ curl -s http://localhost:3030/api/v1/catalogue | jq .
 
 curl -s -X POST http://localhost:3030/api/v1/dress \
     -H "Content-Type: application/json" \
-    -d '{"robot_id":"kr240r2900","tool_id":"sticktool","hull":"medium"}' \
+    -d '{"robot_id":"kr240r2900","tool_id":"WELDING_GUN","hull":"medium"}' \
     | jq .
-# {"ok": true, "dressed_urdf_rel": "urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf", "diagnostics": []}
+# {"ok": true, "dressed_urdf_rel": "urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf", "diagnostics": []}
 ```
 
 Dressing over REST, like the viewer's **Dress** button, writes into the
-served catalogue; here it rewrites the checked-in `kr240r2900__sticktool`. To
+served catalogue; here it rewrites the checked-in `kr240r2900__WELDING_GUN`. To
 keep the tree clean, serve a copy (`cp -R assets/catalogue /tmp/catalogue`).
 
 Both transports — CLI and REST — call the same library functions

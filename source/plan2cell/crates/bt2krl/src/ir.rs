@@ -62,28 +62,28 @@ pub enum Instr {
     /// HOME Folge end: advance-run stop, ProgFinished, then ProgRunning := FALSE.
     Done,
 
-    // ───────── profile vw-ks24 (the VW tech package does the job handshake) ─────────
-    /// `VW(#VW_AUE_INIT,TRUE)`, `PENTER:` and the online-stop interrupt.
-    VwAueInit,
-    /// P0 = home at 10 %: `$OUT[15]=TRUE` (PF0), MAKRO0, `VW(#VW_INIT,TRUE)` (runs `BAS(#INITMOV)`).
-    VwP0 { point: usize },
-    /// `VW(#VW_AUE_WAIT,TRUE)` ("Warte auf Folgenstart") and `IF N_VW THEN GOTO PEXIT`.
+    // ───────── profile techpkg (the line's robot tech package does the job handshake) ─────────
+    /// `TP(#TP_AUE_INIT,TRUE)`, `PENTER:` and the online-stop interrupt.
+    TpAueInit,
+    /// P0 = home at 10 %: `$OUT[15]=TRUE` (PF0), MAKRO0, `TP(#TP_INIT,TRUE)` (runs `BAS(#INITMOV)`).
+    TpP0 { point: usize },
+    /// `TP(#TP_AUE_WAIT,TRUE)` ("Warte auf Folgenstart") and `IF N_TP THEN GOTO PEXIT`.
     /// It also sets `$H_POS = $AXIS_ACT`, so P0 defines home.
-    VwAueWait,
+    TpAueWait,
     /// Cycle start (P1 point SPS): `$OUT[15]=FALSE`, MAKRO50, release every interlock used.
-    VwCycleStart { mask: u32, makro50: bool },
+    TpCycleStart { mask: u32, makro50: bool },
     /// Enter the interlocks of a mask: request `$OUT[80+n]`, then the MAKRO20 handshake.
-    VwLock(u32),
-    /// Leave them again: `$OUT[40+n]=TRUE` (no 4-phase in VW).
-    VwUnlock(u32),
+    TpLock(u32),
+    /// Leave them again: `$OUT[40+n]=TRUE` (no 4-phase in the tech package).
+    TpUnlock(u32),
     /// Online driving condition `$CYCFLAG[254]`: the partner releases of the held interlocks.
-    VwOnlineStop(u32),
+    TpOnlineStop(u32),
     /// Gesamtfertigmeldung `SPSMAKRO15` (config-gated).
-    VwMakro15,
-    /// A technology call during the hold of an op (`vw_ks24.weld_call`, config-gated).
-    VwTechCall(String),
-    /// `VW(#VW_AUE_END,TRUE)`, `GOTO PENTER`, `PEXIT:`.
-    VwAueEnd,
+    TpMakro15,
+    /// A technology call during the hold of an op (`techpkg.weld_call`, config-gated).
+    TpTechCall(String),
+    /// `TP(#TP_AUE_END,TRUE)`, `GOTO PENTER`, `PEXIT:`.
+    TpAueEnd,
 }
 
 #[derive(Clone, Debug, PartialEq)]

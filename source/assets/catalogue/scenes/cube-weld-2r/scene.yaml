@@ -1,8 +1,8 @@
 name: cube-weld-2r
-description: Two KR240 R2900 with stick tools facing a 1 m weld cube (top face at z = 1 m).
+description: Two KR240 R2900 with welding guns facing a 1 m weld cube (top face at z = 1 m).
 robots:
-- robot_id: kr240r2900__sticktool
-  dressed_urdf: ../../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf
+- robot_id: kr240r2900__WELDING_GUN
+  dressed_urdf: ../../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
   position:
     x: -1.8
     y: 0.0
@@ -18,8 +18,8 @@ robots:
   - 0.0
   - 0.0
   - 0.0
-- robot_id: kr240r2900__sticktool_2
-  dressed_urdf: ../../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf
+- robot_id: kr240r2900__WELDING_GUN_2
+  dressed_urdf: ../../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
   position:
     x: 1.8
     y: 0.0

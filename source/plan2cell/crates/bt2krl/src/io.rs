@@ -1,7 +1,7 @@
 //! Telegram -> KRL `$IN`/`$OUT` mapping of the `sim` profile.
 //!
 //! Telegram byte b, bit i <-> `$IN[in_base + 8b + i + 1]` (PLC -> robot) and
-//! `$OUT[out_base + 8b + i + 1]` (robot -> PLC), as the DIO256 module is mapped on the VW
+//! `$OUT[out_base + 8b + i + 1]` (robot -> PLC), as the DIO256 module is mapped on the production
 //! controllers (`KRC_IO.xml`; contract.md section 1). Byte layout: bt2plc DESIGN section 4.1;
 //! STEP, REQUEST, GRANT and PLAN_ID offsets come from program.json.
 

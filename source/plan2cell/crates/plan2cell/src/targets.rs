@@ -174,10 +174,10 @@ pub fn options() -> Options {
                 "the device-simulator telegram (docker simulation, OfficeLite, KUKA virtual controllers)",
             ),
             Choice::new(
-                Profile::VwKs24.name(),
-                "VW KS24",
+                Profile::TechPkg.name(),
+                "Production line",
                 true,
-                "real VW KS24 robots (KSS 8.2, TPVW 8.1.8): VW Folge handshake and robot interlocks",
+                "the line's production robots (KSS 8.2, tech package 8.1.8): the tech package's Folge handshake and robot interlocks",
             ),
         ],
         job_numbers: vec![
@@ -191,7 +191,7 @@ pub fn options() -> Options {
                 "byte",
                 "BYTE (byte 2)",
                 true,
-                "real KUKA VASS; profile vw-ks24 forces it",
+                "the line's production robots; the tech-package profile forces it",
             ),
         ],
         defaults: Defaults {
@@ -266,6 +266,6 @@ mod tests {
         assert_eq!(v["defaults"]["job_number"], "word_le");
         assert_eq!(v["defaults"]["profile"], "sim");
         assert_eq!(v["defaults"]["robot_language"], "krl");
-        assert_eq!(v["profiles"][1]["id"], "vw-ks24");
+        assert_eq!(v["profiles"][1]["id"], Profile::TechPkg.name());
     }
 }

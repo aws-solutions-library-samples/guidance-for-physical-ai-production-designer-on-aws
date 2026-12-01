@@ -1,5 +1,5 @@
 //! Co-simulation of the GENERATED ST with trust-runtime: one harness for the head PLC and one
-//! per robot simulator, exchanging the PROFINET process images (VASS 32 bytes + PROFIsafe
+//! per robot simulator, exchanging the PROFINET process images (PLC 32 bytes + PROFIsafe
 //! 8 bytes each way) between scans, each PLC on its own task interval in virtual time. The
 //! intervals are the ones the code is generated for (`codesys.main_task_ms`,
 //! `codesys.device_main_task_ms`; the robot player integrates `GVL_Program.R_TASK_S`, which is
@@ -75,8 +75,8 @@ impl Default for SimOptions {
 /// A robot simulated in Rust instead of by the generated device ST.
 ///
 /// One call is one device scan at the device task interval: consume the PLC -> robot frames
-/// (VASS 32 bytes, PROFIsafe 8 bytes) and return the robot -> PLC frames. The model must keep
-/// the protocol of `FB_VASS_DeviceSimulator` (DESIGN section 4): status bits, job handshake,
+/// (PLC 32 bytes, PROFIsafe 8 bytes) and return the robot -> PLC frames. The model must keep
+/// the protocol of `FB_PLC_DeviceSimulator` (DESIGN section 4): status bits, job handshake,
 /// step, REQUEST, and the joint angles in bytes 16-27 (6 x INT16 big-endian, 0.02 deg/count)
 /// that the motion check reads.
 pub trait RobotModel {
@@ -548,7 +548,7 @@ fn int(v: Option<Value>) -> i64 {
     }
 }
 
-/// One robot's VASS frames (robot -> PLC `inp`, PLC -> robot `out`) as seen by the head.
+/// One robot's PLC frames (robot -> PLC `inp`, PLC -> robot `out`) as seen by the head.
 #[derive(Clone, Copy, Default, PartialEq)]
 struct Frame {
     step: u16,
@@ -561,10 +561,10 @@ struct Frame {
     pose: [i16; 6],
 }
 
-/// Profile `vw-ks24`: the VW signal map the trace decodes instead of the simulator telegram.
+/// Profile `techpkg`: the tech package signal map the trace decodes instead of the simulator telegram.
 #[derive(Clone)]
-struct VwMap {
-    /// Robot index -> zone index -> VW interlock (1..16, 0 = not a member).
+struct TpMap {
+    /// Robot index -> zone index -> tech package interlock (1..16, 0 = not a member).
     il: Vec<Vec<u8>>,
     n_zones: usize,
 }
@@ -575,16 +575,16 @@ fn bit_at(b: &[u8], idx: u16) -> bool {
 }
 
 impl Frame {
-    /// Profile `vw-ks24`: step from `P_PktNr_SPS`, REQUEST synthesised as
+    /// Profile `techpkg`: step from `P_PktNr_SPS`, REQUEST synthesised as
     /// `A(80+n) OR NOT A(40+n)` ("requesting or occupying"), GRANT from `E(80+n)`, running from
     /// the echoed Folge number with PF0 and Folge end.
-    fn decode_vw(inp: &[u8], out: &[u8], m: &VwMap, ri: usize) -> Self {
+    fn decode_techpkg(inp: &[u8], out: &[u8], m: &TpMap, ri: usize) -> Self {
         let mut pose = [0i16; 6];
         for (j, q) in pose.iter_mut().enumerate() {
             let i = POSE_BYTE + 2 * j;
             *q = i16::from_be_bytes([inp[i], inp[i + 1]]);
         }
-        let sb = (usize::from(crate::config::vw_ks24::STEP_OUT) - 1) / 8;
+        let sb = (usize::from(crate::config::techpkg::STEP_OUT) - 1) / 8;
         let (mut req, mut grant) = (0u32, 0u32);
         for z in 0..m.n_zones {
             let n = m.il.get(ri).and_then(|r| r.get(z)).copied().unwrap_or(0);
@@ -592,11 +592,11 @@ impl Frame {
                 continue;
             }
             let (rel, rq) = (
-                crate::config::vw_ks24::RELEASE_OUT + u16::from(n) - 1,
-                crate::config::vw_ks24::REQUEST_OUT + u16::from(n) - 1,
+                crate::config::techpkg::RELEASE_OUT + u16::from(n) - 1,
+                crate::config::techpkg::REQUEST_OUT + u16::from(n) - 1,
             );
             // The "occupied" term counts only while the robot is in a job (an all-zero frame
-            // would otherwise read as "inside every interlock"); same rule as FB_VassRobot.
+            // would otherwise read as "inside every interlock"); same rule as FB_PlcRobot.
             if bit_at(inp, rq) || (inp[0] != 0 && !bit_at(inp, rel)) {
                 req |= 1 << z;
             }
@@ -605,9 +605,9 @@ impl Frame {
             }
         }
         let echo = u16::from(inp[0]);
-        let at_home = bit_at(inp, crate::config::vw_ks24::PF0_OUT);
-        let fin = bit_at(inp, crate::config::vw_ks24::FOLGE_END_OUT);
-        let ecode = inp[(usize::from(crate::config::vw_ks24::ERROR_OUT) - 1) / 8];
+        let at_home = bit_at(inp, crate::config::techpkg::PF0_OUT);
+        let fin = bit_at(inp, crate::config::techpkg::FOLGE_END_OUT);
+        let ecode = inp[(usize::from(crate::config::techpkg::ERROR_OUT) - 1) / 8];
         Self {
             step: word(inp, sb),
             req,
@@ -846,16 +846,16 @@ pub fn run_with(
         p.request_byte as usize,
         p.grant_byte as usize,
     );
-    if !p.profile.is_vw()
+    if !p.profile.is_techpkg()
         && [sb + 2, rb + 4, gb + 4, POSE_BYTE + 12]
             .iter()
             .any(|&end| end > 32)
     {
         return Err(Error::Sim(
-            "protocol byte offsets exceed the 32-byte VASS frame".into(),
+            "protocol byte offsets exceed the 32-byte PLC frame".into(),
         ));
     }
-    let vwmap = p.profile.is_vw().then(|| VwMap {
+    let tp_map = p.profile.is_techpkg().then(|| TpMap {
         il: crate::ir::interlock_map(plan, cfg),
         n_zones: plan.zones.len(),
     });
@@ -873,9 +873,9 @@ pub fn run_with(
         if t.is_multiple_of(ddt) {
             for d in devs.iter_mut() {
                 let (ri, tag) = (d.ri, d.tag.clone());
-                let mut cmd = get(&head, &format!("GVL_IO.aVassOutputData_{tag}"))?;
+                let mut cmd = get(&head, &format!("GVL_IO.aPlcOutputData_{tag}"))?;
                 let own_req = match &d.dev {
-                    Dev::St(h) => bytes(&get(h, "GVL_IO.aVassInputData")?),
+                    Dev::St(h) => bytes(&get(h, "GVL_IO.aPlcInputData")?),
                     Dev::Model { inp, .. } => inp.to_vec(),
                 };
                 if opts
@@ -898,7 +898,7 @@ pub fn run_with(
                 }
                 match &mut d.dev {
                     Dev::St(h) => {
-                        set(h, "GVL_IO.aVassOutputData", cmd);
+                        set(h, "GVL_IO.aPlcOutputData", cmd);
                         for (k, b) in safe_out.iter().enumerate() {
                             set(h, &format!("GVL_IO.bySafeOut{k}"), Value::Byte(*b));
                         }
@@ -953,8 +953,8 @@ pub fn run_with(
                     Dev::St(h) => {
                         set(
                             &mut head,
-                            &format!("GVL_IO.aVassInputData_{tag}"),
-                            get(h, "GVL_IO.aVassInputData")?,
+                            &format!("GVL_IO.aPlcInputData_{tag}"),
+                            get(h, "GVL_IO.aPlcInputData")?,
                         );
                         for k in 0..8 {
                             set(
@@ -965,7 +965,7 @@ pub fn run_with(
                         }
                     }
                     Dev::Model { inp, safe_in, .. } => {
-                        let name = format!("GVL_IO.aVassInputData_{tag}");
+                        let name = format!("GVL_IO.aPlcInputData_{tag}");
                         let mut v = get(&head, &name)?;
                         patch_bytes(&mut v, inp);
                         set(&mut head, &name, v);
@@ -1005,15 +1005,15 @@ pub fn run_with(
             let mut zone_holder: Vec<Option<usize>> = vec![None; plan.zones.len()];
             for d in &devs {
                 let (ri, tag) = (&d.ri, &d.tag);
-                let inp = bytes(&get(&head, &format!("GVL_IO.aVassInputData_{tag}"))?);
-                let out = bytes(&get(&head, &format!("GVL_IO.aVassOutputData_{tag}"))?);
+                let inp = bytes(&get(&head, &format!("GVL_IO.aPlcInputData_{tag}"))?);
+                let out = bytes(&get(&head, &format!("GVL_IO.aPlcOutputData_{tag}"))?);
                 if inp.len() < 32 || out.len() < 32 {
                     return Err(Error::Sim(format!(
                         "robot {tag}: process image is not 32 bytes"
                     )));
                 }
-                let f = match &vwmap {
-                    Some(m) => Frame::decode_vw(&inp, &out, m, *ri),
+                let f = match &tp_map {
+                    Some(m) => Frame::decode_techpkg(&inp, &out, m, *ri),
                     None => Frame::decode(&inp, &out, sb, rb, gb),
                 };
                 tr[*ri].scan(f, t, *ri, plan, cell_cycle, &mut rep);

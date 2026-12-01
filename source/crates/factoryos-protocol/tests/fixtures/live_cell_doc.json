@@ -35,7 +35,7 @@
         }
        }
       },
-      "package://kr240r2900__sticktool/meshes/base_hull.stl": {
+      "package://kr240r2900__WELDING_GUN/meshes/base_hull.stl": {
        "asset": {
         "mediaType": "model/stl",
         "sha256": "47e184f36449a04505757c71d993c280848cd27006da42a2cb938194529a41cb",
@@ -46,8 +46,8 @@
      },
      "urdf": {
       "mediaType": "application/xml",
-      "sha256": "642b4ceb16894ddda81b2165e16162bc8d091a3c0171e01307eb816113a63c4c",
-      "size": 1861
+      "sha256": "5e1f615b6272bde022a8bf0e3f473a6fb0ad0ada4977c2af02c602760babae99",
+      "size": 1863
      }
     },
     "showCollision": false,
@@ -102,7 +102,7 @@
         }
        }
       },
-      "package://kr240r2900__sticktool/meshes/base_hull.stl": {
+      "package://kr240r2900__WELDING_GUN/meshes/base_hull.stl": {
        "asset": {
         "mediaType": "model/stl",
         "sha256": "47e184f36449a04505757c71d993c280848cd27006da42a2cb938194529a41cb",
@@ -113,8 +113,8 @@
      },
      "urdf": {
       "mediaType": "application/xml",
-      "sha256": "642b4ceb16894ddda81b2165e16162bc8d091a3c0171e01307eb816113a63c4c",
-      "size": 1861
+      "sha256": "5e1f615b6272bde022a8bf0e3f473a6fb0ad0ada4977c2af02c602760babae99",
+      "size": 1863
      }
     },
     "showCollision": false,

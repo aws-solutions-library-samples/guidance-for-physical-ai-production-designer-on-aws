@@ -1,7 +1,7 @@
 name: 2robot
 robots:
-- robot_id: kr240r2900__sticktool
-  dressed_urdf: ../../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf
+- robot_id: kr240r2900__WELDING_GUN
+  dressed_urdf: ../../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
   position:
     x: 0.0
     y: 0.0
@@ -17,8 +17,8 @@ robots:
   - 0.0
   - 0.0
   - 0.0
-- robot_id: kr240r2900__sticktool_2
-  dressed_urdf: ../../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf
+- robot_id: kr240r2900__WELDING_GUN_2
+  dressed_urdf: ../../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
   position:
     x: 3.0
     y: 0.0

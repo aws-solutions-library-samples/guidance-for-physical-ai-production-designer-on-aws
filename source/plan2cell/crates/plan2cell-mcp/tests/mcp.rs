@@ -163,7 +163,7 @@ async fn zones_check_build_and_read_back() {
         json!({"path": "out/welding/krl/robot1/INSTALL.md"}),
     )
     .await;
-    assert!(text(&r).contains("Never install this on a VW KS24 robot"));
+    assert!(text(&r).contains("## Never install this on"));
 
     let l = json_of(&call(&c, "plan2cell_list_files", json!({"dir": "out/welding"})).await);
     let paths: Vec<&str> = l["entries"]

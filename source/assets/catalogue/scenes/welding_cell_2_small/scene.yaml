@@ -1,8 +1,8 @@
 name: welding_cell_2_small
-description: "2x KR240 R2900 with stick tools on umarell's car-door fixture: the reference cell welding_cell_2_small"
+description: "2x KR240 R2900 with welding guns on umarell's car-door fixture: the reference cell welding_cell_2_small"
 robots:
-  - robot_id: kr240r2900__sticktool
-    dressed_urdf: ../../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf
+  - robot_id: kr240r2900__WELDING_GUN
+    dressed_urdf: ../../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
     position:
       x: 0.06915208472377721
       y: -3.318408905008649
@@ -18,8 +18,8 @@ robots:
       - 0
       - 0
       - 0
-  - robot_id: kr240r2900__sticktool_2
-    dressed_urdf: ../../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf
+  - robot_id: kr240r2900__WELDING_GUN_2
+    dressed_urdf: ../../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
     position:
       x: -1.183179558698729
       y: 1.0423887819090043

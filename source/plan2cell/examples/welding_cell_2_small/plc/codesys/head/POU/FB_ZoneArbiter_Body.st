@@ -46,12 +46,12 @@ FOR _r := 1 TO GVL_Cell.N_ROBOTS DO
     END_IF
     _abStable[_r] := (tNow - _atChange[_r]) >= tDebounce;
 
-    (* A correct robot changes its op index only after it has seen GRANT = 0. Profile vw-ks24
+    (* A correct robot changes its op index only after it has seen GRANT = 0. Profile techpkg
        has no 4-phase handshake: there the robot only holds its release level long enough for
        the head to see it (bt2krl emits a dwell after every release), so the check needs the
        debounce to avoid firing on scan jitter. *)
     IF (adwGrant[_r] <> DWORD#0) AND (WORD_TO_INT(awStep[_r]) <> _anGrantStep[_r])
-       AND (_abStable[_r] OR NOT GVL_Cell.PROFILE_VW)
+       AND (_abStable[_r] OR NOT GVL_Cell.PROFILE_TECHPKG)
        AND (_eNew = E_CellError.ERR_NONE) THEN
         _eNew := E_CellError.ERR_HANDSHAKE;
         _nNewRobot := _r;

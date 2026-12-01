@@ -1,4 +1,4 @@
-"""Gymnasium env: two KUKA KR240 stick-tool arms spot-welding the umarell car-door program.
+"""Gymnasium env: two KUKA KR240 weld-gun arms spot-welding the umarell car-door program.
 
 Kinematic simulation at 20 Hz: ``q += clip(a, -1, 1) * v_max * velocity_scale * dt`` (clipped to
 the joint limits). Each robot works through an ordered weld queue; the head of the queue is its

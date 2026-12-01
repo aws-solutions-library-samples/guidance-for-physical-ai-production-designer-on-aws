@@ -1,7 +1,7 @@
 (*
  * E_RobotState
  *
- * States of the VASS driver FB_VassRobot (one robot).
+ * States of the PLC driver FB_PlcRobot (one robot).
  *)
 
 TYPE E_RobotState :

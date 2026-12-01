@@ -1,6 +1,6 @@
 """MjSpec scene of the umarell two-robot KUKA spot-welding cell.
 
-Two KR240 R2900 + stick-tool arms (from the cell's dressed URDF) at the cell's base poses,
+Two KR240 R2900 + weld-gun arms (from the cell's dressed URDF) at the cell's base poses,
 a floor plane, a TCP site per arm, a site per weld and an optional fixture.
 
 Geom groups:

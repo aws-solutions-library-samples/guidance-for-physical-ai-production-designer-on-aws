@@ -461,8 +461,8 @@ impl CodeExport {
             .on_hover_text("Type-check the generated Structured Text before writing it")
             .on_disabled_hover_text("This plan2cell build has no ST check (feature `check`)");
         ui.checkbox(&mut request.strict, "Strict (warnings are errors)");
-        if request.profile == "vw-ks24" {
-            ui.small(RichText::new("vw-ks24: job number BYTE and no robot simulators (plan2cell adjusts them).").color(theme::current().warn));
+        if request.profile == factoryos_client::protocol::process::TECHPKG_PROFILE {
+            ui.small(RichText::new("Tech-package profile: job number BYTE and no robot simulators (plan2cell adjusts them).").color(theme::current().warn));
         }
 
         if let Some(note) = hardware {

@@ -49,7 +49,7 @@ an asset tree holding `fitted-robots/` (manifests), `urdf-dressed-robots/`,
 `urdf-fixture-collection/` and `floor-plans/`. In this workspace that tree is
 `assets/catalogue/` (Factory OS keeps its scenes as `scenes/<name>/scene.yaml`,
 their paths relative to that folder), and its `scenes/cube-weld-2r/scene.yaml` — two
-`kr240r2900__sticktool` robots facing the `weld_cube` fixture — is a ready-made
+`kr240r2900__WELDING_GUN` robots facing the `weld_cube` fixture — is a ready-made
 example; `demo-cell.yaml`, `scene.yaml`, `arm__gripper`, `station_a` and
 `cell-floor-plan.obj` below are illustrative names.
 

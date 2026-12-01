@@ -4,7 +4,7 @@
   "tree_id": "bt_1792156523_scene_fit",
   "cell_id": "scene_fit",
   "plan_id": "16#A1BE",
-  "profile": "vw-ks24",
+  "profile": "techpkg",
   "motion": "ptp",
   "robot": {
     "ns": "robot1",
@@ -20,19 +20,19 @@
   "files": [
     {
       "path": "INSTALL.md",
-      "fnv1a64": "5c009cec9cb91dc7"
+      "fnv1a64": "61493e383b7eee00"
     },
     {
       "path": "KRC/R1/Folgen/folge11.dat",
-      "fnv1a64": "9230430cc420e65a"
+      "fnv1a64": "ec43f1766379191a"
     },
     {
       "path": "KRC/R1/Folgen/folge11.src",
-      "fnv1a64": "de9b8bccb7181fd4"
+      "fnv1a64": "19d0f78f03c39238"
     },
     {
       "path": "KRC/R1/System/bt_config.dat",
-      "fnv1a64": "61a2434ad304e8a2"
+      "fnv1a64": "3d8e043dd23ba00d"
     },
     {
       "path": "patches/KRC/R1/Folgen/cell.src",
@@ -40,7 +40,7 @@
     },
     {
       "path": "patches/KRC/R1/System/$config.dat",
-      "fnv1a64": "3be3e69e631ac3ab"
+      "fnv1a64": "62ad15b44a7e62f4"
     }
   ],
   "ops": [
@@ -85,7 +85,7 @@
     "robot robot1: model unknown: software limits are not checked and the time estimate assumes the fastest axis speeds of the model table"
   ],
   "check": {
-    "profile": "vw-ks24",
+    "profile": "techpkg",
     "line_ending": "crlf",
     "in_range": [
       1,

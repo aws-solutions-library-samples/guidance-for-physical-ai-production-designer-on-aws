@@ -31,7 +31,7 @@ Commands:
 `batch` and `validate` add examples, `serve` a route table, and
 `--version` prints the crate version. The help's example paths
 (`../assets/…`, `gripper_tool`) don't exist in this workspace: use
-`assets/catalogue/…` and `sticktool`, as below.
+`assets/catalogue/…` and `WELDING_GUN`, as below.
 
 The REST `serve` mode is documented separately in [`api.md`](api.md).
 
@@ -137,22 +137,22 @@ and the dress goes on. Exit codes:
 # Single dress, auto-orient
 urdf-robo-dresser dress \
     --robot  assets/catalogue/urdf-robot-collection/kr240r2900/kr240r2900.urdf \
-    --tool   assets/catalogue/urdf-tool-collection/sticktool/sticktool.urdf \
-    --output /tmp/kr240r2900__sticktool/kr240r2900__sticktool.urdf
+    --tool   assets/catalogue/urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf \
+    --output /tmp/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
 
 # Force orientation + flange link (like_kr240r2900_link_6 is also the detected flange)
 urdf-robo-dresser dress \
     --robot  assets/catalogue/urdf-robot-collection/kr240r2900/kr240r2900.urdf \
-    --tool   assets/catalogue/urdf-tool-collection/sticktool/sticktool.urdf \
-    --output /tmp/kr240r2900__sticktool-0-90-0/kr240r2900__sticktool.urdf \
+    --tool   assets/catalogue/urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf \
+    --output /tmp/kr240r2900__WELDING_GUN-0-90-0/kr240r2900__WELDING_GUN.urdf \
     --attach-to like_kr240r2900_link_6 \
     --orient 0,90,0
 
 # Generous collision margin (safety zones / low-quality mesh inputs)
 urdf-robo-dresser dress \
     --robot  assets/catalogue/urdf-robot-collection/kr240r2900/kr240r2900.urdf \
-    --tool   assets/catalogue/urdf-tool-collection/sticktool/sticktool.urdf \
-    --output /tmp/kr240r2900__sticktool-max/kr240r2900__sticktool.urdf \
+    --tool   assets/catalogue/urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf \
+    --output /tmp/kr240r2900__WELDING_GUN-max/kr240r2900__WELDING_GUN.urdf \
     --hull max --view
 ```
 
@@ -163,8 +163,8 @@ reach envelope in it.
 ### Output layout
 
 ```
-/tmp/kr240r2900__sticktool/
-├── kr240r2900__sticktool.urdf
+/tmp/kr240r2900__WELDING_GUN/
+├── kr240r2900__WELDING_GUN.urdf
 └── meshes/
     ├── robot/
     │   ├── like_kr240r2900_*_visuals_*.obj (+ .mtl)   robot visual meshes
@@ -263,7 +263,7 @@ urdf-robo-dresser batch \
 
 ```
 Found 1 robot(s) and 1 tool(s)
-  kr240r2900__sticktool -> /tmp/all-dressed/kr240r2900__sticktool/kr240r2900__sticktool.urdf
+  kr240r2900__WELDING_GUN -> /tmp/all-dressed/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
 
 Batch complete: 1 success, 0 failed
 ```
@@ -274,7 +274,7 @@ auto-orient lines ([Environment variables](#environment-variables)).
 `--output assets/catalogue/urdf-dressed-robots` is the recommended way
 to populate the `urdf-dressed-robots/` catalogue that
 [`robo-fitting-room`](../../robo-fitting-room/) consumes; here that
-rewrites the checked-in `kr240r2900__sticktool/` in place.
+rewrites the checked-in `kr240r2900__WELDING_GUN/` in place.
 
 ---
 
@@ -311,7 +311,7 @@ urdf-robo-dresser validate \
 
 # Tool URDF (tool mode)
 urdf-robo-dresser validate \
-    assets/catalogue/urdf-tool-collection/sticktool/sticktool.urdf \
+    assets/catalogue/urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf \
     --tool
 # Valid URDF: 2 links, 1 joints
 ```
@@ -338,7 +338,7 @@ ROBOTS (1):
 TOOLS (1):
   Name                                      Visuals  Status
   -----------------------------------------------------------------
-  sticktool                                       5  valid
+  WELDING_GUN                                     5  valid
 ```
 
 With `--json`, emits a stable shape suitable for piping into other
@@ -350,7 +350,7 @@ tools:
     {"name": "kr240r2900", "flange": "like_kr240r2900_link_6", "joints": 7, "links": 8, "status": "valid"}
   ],
   "tools": [
-    {"name": "sticktool", "visuals": 5, "status": "valid"}
+    {"name": "WELDING_GUN", "visuals": 5, "status": "valid"}
   ]
 }
 ```
@@ -448,9 +448,9 @@ use urdf_robo_dresser::{merge, parse_urdf, serialize_urdf, tcp, validate, MergeO
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let robot_path = Path::new("assets/catalogue/urdf-robot-collection/kr240r2900/kr240r2900.urdf");
-    let tool_path = Path::new("assets/catalogue/urdf-tool-collection/sticktool/sticktool.urdf");
+    let tool_path = Path::new("assets/catalogue/urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf");
     let (robot_dir, tool_dir) = (robot_path.parent().unwrap(), tool_path.parent().unwrap());
-    let out_dir = Path::new("/tmp/kr240r2900__sticktool");
+    let out_dir = Path::new("/tmp/kr240r2900__WELDING_GUN");
 
     let mut robot = parse_urdf(robot_path)?;
     let mut tool = parse_urdf(tool_path)?;
@@ -472,7 +472,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ..MergeOptions::default() // attach_to: None = detected flange, orient: [0, 0, 0] = auto-orient
     };
     let dressed = merge(&robot, &tool, &opts)?; // copies the meshes, writes meshes/3dreach/
-    std::fs::write(out_dir.join("kr240r2900__sticktool.urdf"), serialize_urdf(&dressed))?;
+    std::fs::write(out_dir.join("kr240r2900__WELDING_GUN.urdf"), serialize_urdf(&dressed))?;
 
     if let Some((tip, pose)) = tcp::dressed_tcp(&dressed) {
         println!("TCP on {tip} at {:?}", pose.xyz);

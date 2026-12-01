@@ -6,6 +6,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use plan2cell::Profile;
 use plan2cell::deploy_check::{self, CheckReport, Controller, Dir, Fix, Globals, Status, Target};
 use serde_json::json;
 
@@ -51,7 +52,7 @@ fn hardware_fixes(r: &deploy_check::RuleResult) -> Vec<(String, serde_json::Valu
 fn scene_fit_fails_on_safety_gateway_and_simulators_with_the_fix() {
     let r = run(&fixture("scene_fit"), Some(&cell()));
     assert!(!r.ok, "{}", r.text());
-    assert_eq!((r.plan_id.as_str(), r.profile.as_str()), ("16#A1BE", "vw-ks24"));
+    assert_eq!((r.plan_id.as_str(), r.profile.as_str()), ("16#A1BE", Profile::TechPkg.name()));
     let safety = rule(&r, "cell.safety");
     assert_eq!(safety.status, Status::Fail, "{}", r.text());
     assert!(safety.message.contains("ERR_SAFETY_TIMEOUT"), "{}", safety.message);
@@ -75,7 +76,7 @@ fn scene_fit_fails_on_safety_gateway_and_simulators_with_the_fix() {
     for id in ["cell.addresses", "cell.robots", "krl.names", "export.files", "export.protocol"] {
         assert_eq!(rule(&r, id).status, Status::Pass, "{id}: {}", r.text());
     }
-    // vw-ks24 has no PLAN_ID byte: the robots do not check it.
+    // The tech-package profile has no PLAN_ID byte: the robots do not check it.
     assert_eq!(rule(&r, "export.plan_id").status, Status::Warn);
     assert_eq!(r.fails, 3, "{}", r.text());
     // Every failure here has a mechanical fix (re-exported afterwards).
@@ -157,7 +158,7 @@ fn mixed_parts_job_numbers_and_edited_krl_fail() {
     let p = rule(&r, "export.protocol");
     assert_eq!(p.status, Status::Fail, "{}", r.text());
     assert!(p.message.contains("robot2"), "{}", p.message);
-    // vw-ks24 with a WORD job number in the head.
+    // The tech-package profile with a WORD job number in the head.
     let t = copy("scene_fit");
     edit(t.path(), "plc/codesys/head/GVL/GVL_Cell.st", "JOB_NUMBER_BYTE         : BOOL := TRUE", "JOB_NUMBER_BYTE         : BOOL := FALSE");
     let r = run(t.path(), None);
@@ -207,7 +208,7 @@ fn robots_and_addresses_against_the_cells_controllers() {
 
 #[test]
 fn a_controllers_own_config_dat_is_used_when_it_was_read() {
-    // A stock controller (no VW package): vw-ks24's SEL_RES, N_VW, ... are unknown there, and
+    // A stock controller (no tech package): the tech-package profile's SEL_RES, ... are unknown there, and
     // re-exporting does not change that (not a fixed generator bug).
     let mut stock = cell();
     for c in &mut stock.controllers {
@@ -230,7 +231,7 @@ fn a_controllers_own_config_dat_is_used_when_it_was_read() {
         Some(Globals { source: String::new(), names: BTreeSet::new(), read: false, error: Some("ssm: timed out".into()) });
     let r = run(&fixture("scene_fit"), Some(&unread));
     assert_eq!(rule(&r, "krl.names").status, Status::Pass, "{}", r.text());
-    assert!(rule(&r, "krl.names").message.contains("the bundled vw-ks24 list (ssm: timed out)"), "{}", r.text());
+    assert!(rule(&r, "krl.names").message.contains(&format!("the bundled {} list (ssm: timed out)", Profile::TechPkg.name())), "{}", r.text());
 }
 
 #[test]

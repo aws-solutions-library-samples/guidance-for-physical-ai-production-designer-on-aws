@@ -12,7 +12,7 @@
 20v2_driver_continuous.diff
 # 23 and 21 come after 20 (on eccb1bc 23 needed 20 for fjt_trajectory, 21 for robot_agent.py)
 23v2_commanded_acceleration.diff
-21v5_vass_interlocks.diff
+21v5_plc_interlocks.diff
 # Our own hook patches (default-off, not correctness fixes) for this base are umarell_fast/patches_76ea13a/
 # (U1_01 agent hooks, U1_02 effort / 1 h cache TTL, U3_01 robots.yaml parse cache, U3_02 OMPL seed); U2_01 was ported
 # upstream (the next leg chains from the emitted end), U1_02's prompt cache and U3_01's model cache are upstream.

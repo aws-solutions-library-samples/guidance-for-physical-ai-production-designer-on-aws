@@ -20,5 +20,5 @@ Application.GVL_IO.bySafeIn4,8 safe digital inputs@4,,safe status to head PLC by
 Application.GVL_IO.bySafeIn5,8 safe digital inputs@5,,safe status to head PLC byte 5,,SafeIO_FDIO64
 Application.GVL_IO.bySafeIn6,8 safe digital inputs@6,,safe status to head PLC byte 6,,SafeIO_FDIO64
 Application.GVL_IO.bySafeIn7,8 safe digital inputs@7,,safe status to head PLC byte 7,,SafeIO_FDIO64
-Application.GVL_IO.aVassOutputData,Output Data,,VASS commands from head PLC,,VASS_DIO256
-Application.GVL_IO.aVassInputData,Input Data,,VASS status to head PLC,,VASS_DIO256
+Application.GVL_IO.aPlcOutputData,Output Data,,PLC commands from head PLC,,PLC_DIO256
+Application.GVL_IO.aPlcInputData,Input Data,,PLC status to head PLC,,PLC_DIO256

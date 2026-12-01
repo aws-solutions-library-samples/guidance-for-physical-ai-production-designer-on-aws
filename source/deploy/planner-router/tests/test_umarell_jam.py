@@ -520,6 +520,20 @@ class JamRouterTest(T.RouterBase):
         self.assertEqual(call["UMARELL_BASE"], "8a02db9")
         self.assertEqual(st["export"]["jam"]["umarell_base"], "8a02db9")
 
+    def test_a_public_install_plans_on_3acc7ca_as_8a02db9(self):
+        """deploy/umarell-jam.pin's 3acc7ca (the public 8a02db9 republished, the same layout) at <umarell>-3acc7ca
+        (fetch-umarell.sh --jam names the folder after the pin) is umarell_jam's --umarell, planned as base 8a02db9."""
+        checkout(self.tmp / "umarell-76ea13a", "76ea13a")
+        pub = checkout(self.tmp / "umarell-3acc7ca", "8a02db9")
+        self.fake("ok")
+        r = self.router.plan("umarell_jam")
+        st = self.wait(r["job_id"])
+        self.assertEqual(st["status"], "done", st)
+        call = self.last_call()
+        argv = call["argv"]
+        self.assertEqual(argv[argv.index("--umarell") + 1], str(pub.resolve()))
+        self.assertEqual(call["UMARELL_BASE"], "8a02db9")
+
     def test_options_are_mapped(self):
         self.fake("ok")
         r = self.router.plan("umarell_jam", options={"speed": "normal", "welds": ["W01", "W02"], "robots": "r1, r2",

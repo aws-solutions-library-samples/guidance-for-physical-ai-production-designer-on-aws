@@ -1469,7 +1469,7 @@ index 0000000000000000000000000000000000000000..ad495a2dc90f25c05a7ca4d6991902e3
 +    return np.all(np.abs(P - c) <= h + eps, axis=1)
 +
 +
-+def _intersection_points(Vw: np.ndarray, planes_w, c, h) -> np.ndarray:
++def _intersection_points(V_w: np.ndarray, planes_w, c, h) -> np.ndarray:
 +    """A superset of the vertices of hull ∩ box, every point of it inside both.
 +
 +    Vertices of the intersection of two convex polytopes are hull vertices inside
@@ -1478,10 +1478,10 @@ index 0000000000000000000000000000000000000000..ad495a2dc90f25c05a7ca4d6991902e3
 +    lies in the hull, so its face crossings lie in hull ∩ box); box edges are
 +    clipped against the hull's facet planes.
 +    """
-+    out = [Vw[_box_contains(Vw, c, h)]]
-+    n = len(Vw)
++    out = [V_w[_box_contains(V_w, c, h)]]
++    n = len(V_w)
 +    I, J = np.triu_indices(n, 1)
-+    A, B = Vw[I], Vw[J]
++    A, B = V_w[I], V_w[J]
 +    D = B - A
 +    lo, hi = c - h, c + h
 +    for ax in range(3):
@@ -1531,7 +1531,7 @@ index 0000000000000000000000000000000000000000..ad495a2dc90f25c05a7ca4d6991902e3
 +    if not box["contacts"]:
 +        return None
 +    R, t = np.asarray(M.rotation, float), np.asarray(M.translation, float)
-+    Vw = hull["V"] @ R.T + t
++    V_w = hull["V"] @ R.T + t
 +    planes_w = None
 +    if hull["planes"] is not None:
 +        n, e = hull["planes"]
@@ -1544,7 +1544,7 @@ index 0000000000000000000000000000000000000000..ad495a2dc90f25c05a7ca4d6991902e3
 +        if float(np.linalg.norm(tcp - p)) > box["r_c"]:
 +            continue
 +        if X is None:
-+            X = _intersection_points(Vw, planes_w, box["c"], box["h"])
++            X = _intersection_points(V_w, planes_w, box["c"], box["h"])
 +        if len(X) == 0 or float(np.max(np.linalg.norm(X - p, axis=1))) <= box["r_c"]:
 +            return [round(float(v), 4) for v in p]
 +    return None

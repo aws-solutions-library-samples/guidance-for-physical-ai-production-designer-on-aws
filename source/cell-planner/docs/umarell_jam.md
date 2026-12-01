@@ -223,15 +223,19 @@ All those modules are byte-identical to `umarell_fast/weld_cache` except `initia
 `parents[1]`). Their revisions are computed by `revision.source_sha256` with exactly those edits undone (each
 edit must occur exactly once), which reproduces the original sha256. So `implementation_revision()` is
 `1c905fc8…7a21` as before, every per-module revision is the original one, and an R/umarell built by `setup` from
-the same 76ea13a checkout has the original planner revision (`32e3896b…3b50` on a
+the same 76ea13a checkout had the original planner revision (`32e3896b…3b50` on a
 third_party/sample-umarell-76ea13a checkout, equal to the `geometry_cache_provenance.planner` of the session's example
-results). tests/umarell_jam/test_cache_compat.py pins the per-module revisions and `implementation_revision()`
-on every run. It pins the planner revision `32e3896b3992637d4cbd8dc02ea3bf736d73ac3b5d959e2e8b0baa34167f3b50` only
+results) until 2026-11-27; renaming the interlock zone module to `agents/trajectory/tools/plc_zones.py`
+(patch 21v5) and a variable in `tool_contact.py` (patch 22v2 / 22v3) changed it to `846b1999…22f5`, so caches
+certified before are misses and need a rebuild. The cleaned 76ea13a archive the orchestrator pins since 2026-11-27
+(two reworded docstrings in hashed files) changed it again, to `79297eae…0fb8`. tests/umarell_jam/test_cache_compat.py
+pins the per-module revisions and `implementation_revision()` on every run. It pins the planner revision
+`79297eaef723a86276cf58072413edae693e3777e972edfe443f84be41e30fb8` only
 when `UMARELL_JAM_UMARELL` names a setup copy (R/umarell) or a plain 76ea13a checkout, which the test sets up into a
 temporary directory first (`test_planner_revision_is_the_pinned_one`; skipped otherwise, since the checkout is
 not part of every test environment).
 
-On the public 8a02db9 the planner revision is a new one, `4bd36dc2d731eb4710836ba414dc0f861f2ebd0f7da3ef32a8866de0dd5676d6`
+On the public 8a02db9 the planner revision is a new one, `4366d5d4cde0afe5d8492194138e07519e74394c46bcf682d36774443df81417` (`4bd36dc2…76d6` before the same rename)
 (pinned by the same test for an 8a02db9 checkout or copy): every component key contains it, so a cache certified on
 76ea13a (the session's, the catalogue's 76ea13a bundles) is a complete miss on 8a02db9 and the other way round.
 The checker revision `implementation_revision()` and every per-module revision are unchanged (no umarell_jam module

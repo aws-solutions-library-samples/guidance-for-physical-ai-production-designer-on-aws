@@ -129,7 +129,7 @@ fn options_select_what_is_built() {
 }
 
 #[test]
-fn the_vw_profile_is_applied_to_both_sides() {
+fn the_techpkg_profile_is_applied_to_both_sides() {
     let mut c = cfg();
     for ns in ["robot1", "robot2"] {
         c.plc.robots.push(bt2plc::config::RobotCfg {
@@ -145,7 +145,7 @@ fn the_vw_profile_is_applied_to_both_sides() {
         &welding(),
         &c,
         &BuildOptions {
-            profile: Profile::VwKs24,
+            profile: Profile::TechPkg,
             ..opts()
         },
     )
@@ -154,7 +154,7 @@ fn the_vw_profile_is_applied_to_both_sides() {
     assert!(b.notes.iter().any(|n| n.contains("job_number")));
     assert!(b.notes.iter().any(|n| n.contains("robot simulator")));
     let gvl = &b.files["plc/codesys/head/GVL/GVL_Cell.st"];
-    assert!(gvl.contains("PROFILE_VW              : BOOL := TRUE;"));
+    assert!(gvl.contains("PROFILE_TECHPKG         : BOOL := TRUE;"));
     assert!(gvl.contains("[1,11,1,11]"));
     // The KRL uses the same interlocks and the same PLAN_ID byte.
     let src = &b.files["krl/robot1/KRC/R1/Folgen/folge11.src"];
@@ -170,14 +170,14 @@ fn the_vw_profile_is_applied_to_both_sides() {
 }
 
 #[test]
-fn the_vw_profile_never_puts_plan_id_on_the_interlock_bytes() {
-    // Without an explicit PLAN_ID byte the sim default (4) would land on E33-48 of a VW robot,
+fn the_techpkg_profile_never_puts_plan_id_on_the_interlock_bytes() {
+    // Without an explicit PLAN_ID byte the sim default (4) would land on E33-48 of a line robot,
     // i.e. on the partner interlock releases: the build turns the check off instead.
     let b = plan2cell::build(
         &welding(),
         &cfg(),
         &BuildOptions {
-            profile: Profile::VwKs24,
+            profile: Profile::TechPkg,
             ..opts()
         },
     )
@@ -192,12 +192,12 @@ fn the_vw_profile_never_puts_plan_id_on_the_interlock_bytes() {
     // A conflicting byte in [krl] is an error: one source of truth.
     let mut c = cfg();
     c.plc.protocol.plan_id_byte = 12;
-    c.krl.vw_ks24.plan_id_byte = 13;
+    c.krl.techpkg.plan_id_byte = 13;
     let e = plan2cell::build(
         &welding(),
         &c,
         &BuildOptions {
-            profile: Profile::VwKs24,
+            profile: Profile::TechPkg,
             ..opts()
         },
     )

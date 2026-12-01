@@ -2,11 +2,11 @@
 //! a KRL keyword or built-in, declared by the bundle itself (its `.dat` files, `bt_config.dat`
 //! merged into `$config.dat`, a `DEF` / `DEFFCT` or a label), or a global of the target
 //! controller (its `$config.dat`). A name none of them declares is KSS error 2137 "name unknown"
-//! when the module is loaded (`plan2cell cell krl`), e.g. the VW `P_PktNr_SPS`, which is local to
-//! `vw_usr_r` on every KS24 controller.
+//! when the module is loaded (`plan2cell cell krl`), e.g. the tech package's `P_PktNr_SPS`, which is local to
+//! `techpkg_usr_r` on every production controller.
 //!
 //! [`unknown_names`] runs on the files of a robot's bundle (`krl/<ns>/`) and the target's
-//! globals: [`crate::vw::VW_CONFIG_GLOBALS`] for the VW KS24 standard (`vw-ks24`), nothing more
+//! globals: [`crate::techpkg::TECHPKG_CONFIG_GLOBALS`] for the line's automation standard (`techpkg`), nothing more
 //! for a stock controller (`sim`), or [`declared`] of the controller's own `$config.dat`.
 
 use std::collections::BTreeSet;
@@ -223,10 +223,10 @@ pub fn unknown_names<'a>(files: impl IntoIterator<Item = (&'a str, &'a str)>, gl
 }
 
 /// The globals of the target a profile's code is written for, when its `$config.dat` cannot be
-/// read: the VW KS24 standard's for `vw-ks24`, none beyond a stock controller's for `sim`.
+/// read: the line's automation standard's for `techpkg`, none beyond a stock controller's for `sim`.
 pub fn bundled_globals(profile: &str) -> BTreeSet<String> {
     match profile {
-        "vw-ks24" => crate::vw::VW_CONFIG_GLOBALS.iter().map(|x| x.to_string()).collect(),
+        "techpkg" => crate::techpkg::TECHPKG_CONFIG_GLOBALS.iter().map(|x| x.to_string()).collect(),
         _ => BTreeSet::new(),
     }
 }
@@ -240,10 +240,10 @@ mod tests {
         let d = declared(
             "DEFDAT $CONFIG\r\n;FOLD USER GLOBALS\r\nINT SRB=9\r\nDECL GLOBAL BOOL A, B=FALSE ; two\r\n\
              SIGNAL PRG_NR $IN[1] TO $IN[8]\r\nDECL E6POS XHOME1={A1 0.0,A2 -90.0}\r\nREAL R[10]\r\n\
-             EXTFCT INT SELECT (SUBTYPE :IN)\r\nEXT VW (VW_COMMAND :IN)\r\nSTRUC MYS INT A\r\nENUM MYE X,Y\r\n\
+             EXTFCT INT SELECT (SUBTYPE :IN)\r\nEXT TP (TP_COMMAND :IN)\r\nSTRUC MYS INT A\r\nENUM MYE X,Y\r\n\
              ; DECL INT COMMENTED\r\nENDDAT\r\n",
         );
-        for n in ["SRB", "A", "B", "PRG_NR", "XHOME1", "R", "SELECT", "VW", "MYS", "MYE"] {
+        for n in ["SRB", "A", "B", "PRG_NR", "XHOME1", "R", "SELECT", "TP", "MYS", "MYE"] {
             assert!(d.contains(n), "{n}: {d:?}");
         }
         assert!(!d.contains("COMMENTED") && !d.contains("CONFIG") && !d.contains("FALSE"), "{d:?}");
@@ -261,15 +261,15 @@ mod tests {
     #[test]
     fn a_module_local_signal_is_unknown() {
         let src = "&ACCESS RVP\r\nDEF FOLGE11()\r\n   P_PktNr_SPS=1 ; op\r\n   BT_PKTNR=1\r\n   SEL_RES=SELECT(#MAKRO,0,TRUE)\r\n\
-                   IF N_VW==TRUE THEN\r\n      GOTO PEXIT\r\n   ENDIF\r\n   PEXIT:\r\n   $OUT[15]=FALSE\r\n   M=\"P_X\"\r\nEND\r\n";
+                   IF N_TP==TRUE THEN\r\n      GOTO PEXIT\r\n   ENDIF\r\n   PEXIT:\r\n   $OUT[15]=FALSE\r\n   M=\"P_X\"\r\nEND\r\n";
         let dat = "DEFDAT FOLGE11\r\nEXTFCT INT SELECT (SUBTYPE :IN)\r\nENDDAT\r\n";
         let cfg = "SIGNAL BT_PKTNR $OUT[97] TO $OUT[112]\r\nDECL INT M\r\n";
         let files = [("KRC/R1/Folgen/folge11.src", src), ("KRC/R1/Folgen/folge11.dat", dat), ("KRC/R1/System/bt_config.dat", cfg)];
-        let u = unknown_names(files, &bundled_globals("vw-ks24"));
+        let u = unknown_names(files, &bundled_globals("techpkg"));
         assert_eq!(u.iter().map(|u| (u.name.as_str(), u.line)).collect::<Vec<_>>(), [("P_PktNr_SPS", 3)]);
         assert_eq!(u[0].text, "P_PktNr_SPS=1 ; op");
-        // A stock controller does not declare the VW globals either.
+        // A stock controller does not declare the tech-package globals either.
         let u = unknown_names(files, &bundled_globals("sim"));
-        assert_eq!(u.iter().map(|u| u.name.as_str()).collect::<Vec<_>>(), ["P_PktNr_SPS", "SEL_RES", "N_VW"]);
+        assert_eq!(u.iter().map(|u| u.name.as_str()).collect::<Vec<_>>(), ["P_PktNr_SPS", "SEL_RES", "N_TP"]);
     }
 }

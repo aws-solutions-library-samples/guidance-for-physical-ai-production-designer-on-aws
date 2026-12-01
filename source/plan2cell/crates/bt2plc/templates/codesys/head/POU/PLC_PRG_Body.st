@@ -20,7 +20,7 @@ _astIn[{{r.i}}].abySafeIn[4] := GVL_IO.bySafeIn4_{{r.tag}};
 _astIn[{{r.i}}].abySafeIn[5] := GVL_IO.bySafeIn5_{{r.tag}};
 _astIn[{{r.i}}].abySafeIn[6] := GVL_IO.bySafeIn6_{{r.tag}};
 _astIn[{{r.i}}].abySafeIn[7] := GVL_IO.bySafeIn7_{{r.tag}};
-_astIn[{{r.i}}].aVassIn := GVL_IO.aVassInputData_{{r.tag}};
+_astIn[{{r.i}}].aPlcIn := GVL_IO.aPlcInputData_{{r.tag}};
 {{/robots}}
 
 (* ============================================================================
@@ -53,7 +53,7 @@ GVL_IO.bySafeOut4_{{r.tag}} := fbCell.astOut[{{r.i}}].abySafeOut[4];
 GVL_IO.bySafeOut5_{{r.tag}} := fbCell.astOut[{{r.i}}].abySafeOut[5];
 GVL_IO.bySafeOut6_{{r.tag}} := fbCell.astOut[{{r.i}}].abySafeOut[6];
 GVL_IO.bySafeOut7_{{r.tag}} := fbCell.astOut[{{r.i}}].abySafeOut[7];
-GVL_IO.aVassOutputData_{{r.tag}} := fbCell.astOut[{{r.i}}].aVassOut;
+GVL_IO.aPlcOutputData_{{r.tag}} := fbCell.astOut[{{r.i}}].aPlcOut;
 {{/robots}}
 
 (* One-shot operator buttons *)

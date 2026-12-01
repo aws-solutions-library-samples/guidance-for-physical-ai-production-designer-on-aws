@@ -20,7 +20,7 @@ _astIn[1].abySafeIn[4] := GVL_IO.bySafeIn4_R1;
 _astIn[1].abySafeIn[5] := GVL_IO.bySafeIn5_R1;
 _astIn[1].abySafeIn[6] := GVL_IO.bySafeIn6_R1;
 _astIn[1].abySafeIn[7] := GVL_IO.bySafeIn7_R1;
-_astIn[1].aVassIn := GVL_IO.aVassInputData_R1;
+_astIn[1].aPlcIn := GVL_IO.aPlcInputData_R1;
 
 (* 2: R2 - robot2 - kuka_robi2 (kuka-robi2, 192.168.100.12) *)
 _astIn[2].abySafeIn[0] := GVL_IO.bySafeIn0_R2;
@@ -31,7 +31,7 @@ _astIn[2].abySafeIn[4] := GVL_IO.bySafeIn4_R2;
 _astIn[2].abySafeIn[5] := GVL_IO.bySafeIn5_R2;
 _astIn[2].abySafeIn[6] := GVL_IO.bySafeIn6_R2;
 _astIn[2].abySafeIn[7] := GVL_IO.bySafeIn7_R2;
-_astIn[2].aVassIn := GVL_IO.aVassInputData_R2;
+_astIn[2].aPlcIn := GVL_IO.aPlcInputData_R2;
 
 
 (* ============================================================================
@@ -64,7 +64,7 @@ GVL_IO.bySafeOut4_R1 := fbCell.astOut[1].abySafeOut[4];
 GVL_IO.bySafeOut5_R1 := fbCell.astOut[1].abySafeOut[5];
 GVL_IO.bySafeOut6_R1 := fbCell.astOut[1].abySafeOut[6];
 GVL_IO.bySafeOut7_R1 := fbCell.astOut[1].abySafeOut[7];
-GVL_IO.aVassOutputData_R1 := fbCell.astOut[1].aVassOut;
+GVL_IO.aPlcOutputData_R1 := fbCell.astOut[1].aPlcOut;
 
 (* 2: R2 - robot2 *)
 GVL_IO.bySafeOut0_R2 := fbCell.astOut[2].abySafeOut[0];
@@ -75,7 +75,7 @@ GVL_IO.bySafeOut4_R2 := fbCell.astOut[2].abySafeOut[4];
 GVL_IO.bySafeOut5_R2 := fbCell.astOut[2].abySafeOut[5];
 GVL_IO.bySafeOut6_R2 := fbCell.astOut[2].abySafeOut[6];
 GVL_IO.bySafeOut7_R2 := fbCell.astOut[2].abySafeOut[7];
-GVL_IO.aVassOutputData_R2 := fbCell.astOut[2].aVassOut;
+GVL_IO.aPlcOutputData_R2 := fbCell.astOut[2].aPlcOut;
 
 
 (* One-shot operator buttons *)

@@ -250,7 +250,7 @@ fn external_robots_have_no_simulator_and_may_bypass_slot1_safety() {
         .output
         .files()
         .iter()
-        .find(|(p, _)| p.starts_with("codesys/head/") && p.ends_with("FB_VassRobot_Body.st"))
+        .find(|(p, _)| p.starts_with("codesys/head/") && p.ends_with("FB_PlcRobot_Body.st"))
         .map(|(_, b)| b.as_str());
     assert!(fb.is_some_and(|b| b.contains("GVL_Cell.abSafetyBypass[nRobot]")));
 
@@ -304,7 +304,7 @@ fn without_the_safety_module_the_head_uses_dim3_with_slot1_empty() {
         r1["slots"][0],
         json!({"slot": 1, "empty": true, "module_id": null, "profisafe": false, "io": []})
     );
-    assert_eq!(r1["slots"][1]["name"], "VASS_DIO256_R1");
+    assert_eq!(r1["slots"][1]["name"], "PLC_DIO256_R1");
     assert_eq!(r1["slots"][1]["module_id"], "7");
     assert_eq!(r1["slots"][1]["io"].as_array().unwrap().len(), 2);
     // robot2 keeps DIM 2 with FDIO64.
@@ -359,7 +359,7 @@ fn without_the_safety_module_the_head_uses_dim3_with_slot1_empty() {
     // No slot-1 IO mapping rows for robot1 (CSV, PROJECT.md); robot2 keeps them.
     let csv = g.output.get("codesys/head/io_mapping.csv").unwrap();
     assert!(!csv.contains("SafeIO_FDIO64_R1"), "{csv}");
-    assert!(csv.contains("aVassInputData_R1"), "{csv}");
+    assert!(csv.contains("aPlcInputData_R1"), "{csv}");
     assert_eq!(csv.matches(",SafeIO_FDIO64_R2").count(), 16, "{csv}");
     let md = g.output.get("PROJECT.md").unwrap();
     assert!(!md.contains("SafeIO_FDIO64_R1"));

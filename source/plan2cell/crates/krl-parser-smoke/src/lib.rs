@@ -62,8 +62,8 @@ pub fn check_dir(dir: &Path) -> Result<Vec<String>> {
             if m.check.production.ends_with(&format!("olge{f}")) {
                 let zone_ops = m.check.ops.iter().filter(|o| o.mask != 0).count();
                 let lo = u32::from(m.check.request_base);
-                if m.profile == "vw-ks24" {
-                    // The VW interlock index is not the zone bit, so only check that the request
+                if m.profile == "techpkg" {
+                    // The tech-package interlock index is not the zone bit, so only check that the request
                     // range is used at all; the strict validator checks the real mapping.
                     let seen = p
                         .ios

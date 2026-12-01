@@ -72,7 +72,7 @@ def patched_urdf(urdf: Path) -> Path:
 def electrode_hull_names(robot) -> tuple:
     """Collision-mesh names (file stems, = MuJoCo mesh names) of the robot's electrode hull(s): ``tool.electrode_hulls``
     if given, else the collision mesh of ``tool.tip_link`` that contains the TCP (the nearest one within 2 cm when
-    the TCP lies just outside every hull, as the stick tool's tip at 0.2 mm). Empty if none qualifies."""
+    the TCP lies just outside every hull, as the weld gun's tip at 0.2 mm). Empty if none qualifies."""
     if getattr(robot.tool, "electrode_hulls", None):
         return tuple(robot.tool.electrode_hulls)
     key = (str(Path(robot.urdf).resolve()), robot.tool.tip_link, tuple(np.round(robot.tool.tcp_offset, 9)))

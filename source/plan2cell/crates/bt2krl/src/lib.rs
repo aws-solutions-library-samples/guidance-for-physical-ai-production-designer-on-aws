@@ -18,10 +18,10 @@ pub mod output;
 pub mod parse;
 pub mod program;
 pub mod render;
-pub mod render_vw;
+pub mod render_techpkg;
 pub mod report;
 pub mod validate;
-pub mod vw;
+pub mod techpkg;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -83,32 +83,32 @@ pub fn check_ctx(ctx: &Ctx, l: &Lowered, prod_path: &str) -> CheckCtx {
         profile: ctx.profile.name().into(),
         line_ending: ctx.cfg.output.line_ending,
         in_range: match ctx.profile {
-            Profile::VwKs24 => (1, 4096),
+            Profile::TechPkg => (1, 4096),
             Profile::Sim => ctx.io.in_range(),
         },
         out_range: match ctx.profile {
-            Profile::VwKs24 => (1, 256),
+            Profile::TechPkg => (1, 256),
             Profile::Sim => ctx.io.out_range(),
         },
         reserved_out: match ctx.profile {
-            Profile::VwKs24 => crate::vw::RESERVED_OUT.to_vec(),
+            Profile::TechPkg => crate::techpkg::RESERVED_OUT.to_vec(),
             Profile::Sim => Vec::new(),
         },
         reserved_in: match ctx.profile {
-            Profile::VwKs24 => crate::vw::RESERVED_IN.to_vec(),
+            Profile::TechPkg => crate::techpkg::RESERVED_IN.to_vec(),
             Profile::Sim => Vec::new(),
         },
         request_base: match ctx.profile {
-            Profile::VwKs24 => crate::vw::request_out(1),
+            Profile::TechPkg => crate::techpkg::request_out(1),
             Profile::Sim => ctx.io.request,
         },
         grant_base: match ctx.profile {
-            Profile::VwKs24 => crate::vw::grant_in(1),
+            Profile::TechPkg => crate::techpkg::grant_in(1),
             Profile::Sim => ctx.io.grant,
         },
         production: prod_path.into(),
         step_prefix: match ctx.profile {
-            Profile::VwKs24 => format!("{}=", crate::vw::step_signal(&ctx.cfg.vw_ks24).1),
+            Profile::TechPkg => format!("{}=", crate::techpkg::step_signal(&ctx.cfg.techpkg).1),
             Profile::Sim => "BT_STEP=".into(),
         },
         ops: l
@@ -190,19 +190,19 @@ pub fn generate_program(p: &Program, cfg: &Config, opts: &Options) -> Result<Rob
                 render::bt_config_dat(&ctx, home),
             ));
         }
-        Profile::VwKs24 => {
+        Profile::TechPkg => {
             files.push((
                 "KRC/R1/System/bt_config.dat".into(),
-                render_vw::config_dat(&ctx),
+                render_techpkg::config_dat(&ctx),
             ));
-            if cfg.vw_ks24.emit_patches {
+            if cfg.techpkg.emit_patches {
                 files.push((
                     "patches/KRC/R1/Folgen/cell.src".into(),
-                    render_vw::cell_src(&ctx, &lowered),
+                    render_techpkg::cell_src(&ctx, &lowered),
                 ));
                 files.push((
                     "patches/KRC/R1/System/$config.dat".into(),
-                    render_vw::config_dat_full(&ctx),
+                    render_techpkg::config_dat_full(&ctx),
                 ));
             }
         }

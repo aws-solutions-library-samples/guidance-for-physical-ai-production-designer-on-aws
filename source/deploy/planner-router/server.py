@@ -925,6 +925,10 @@ class Router:
         """(available, why not, warnings) of a policy / scripted planner for the FactoryOS cell `cell`."""
         if planner["kind"] == "llm":
             return True, "", []
+        if planner.get("unavailable"):
+            # planners.json switches a planner off for every cell, with the reason (e.g. trajgen since cell planner
+            # 06d9418: its sample was for a robot that is gone); no option overrides it
+            return False, str(planner["unavailable"]), []
         cid = planner_cell_id(cell)
         trained = cid in planner.get("cells", [])
         if not self.s.python.exists() or not (self.s.cell_planner / "tools" / "btexport").is_dir():

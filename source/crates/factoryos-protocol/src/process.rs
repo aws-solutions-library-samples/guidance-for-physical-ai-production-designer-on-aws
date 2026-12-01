@@ -4,12 +4,12 @@
 //! * `telegram`: where the PLC ↔ robot handshake (the bt2plc / bt2krl contract, 256 bits each way)
 //!   sits in each robot's `$IN` / `$OUT`; its byte layout is fixed by the contract.
 //! * `processes`: per process (spotWeld, …) the KRL technology call and the operation type it
-//!   applies to (profile vw-ks24), and the process parameters' defaults (a product's task overrides).
+//!   applies to (the tech-package profile, [`TECHPKG_PROFILE`]), and the process parameters' defaults (a product's task overrides).
 //! * `robots`: tool and base numbers, and the robot's own signals (gun, tip dresser, tool changer,
 //!   clamps, …) outside the telegram, which hand-written or Kiro-written KRL uses.
 //!
 //! Saving merges the settings plan2cell has into the cell's `plan2cell/plan2cell.toml` (`[krl.sim]`
-//! bases, `[krl.vw_ks24]` weld call, `[[krl.robot]]` tool / base numbers) and writes the robots'
+//! bases, `[krl.techpkg]` weld call, `[[krl.robot]]` tool / base numbers) and writes the robots'
 //! signals as KRL declarations (`plan2cell/krl/<ns>_process_signals.dat`).
 
 use std::collections::BTreeMap;
@@ -19,10 +19,14 @@ pub const TELEGRAM_BITS: u16 = 256;
 /// KRL's digital IOs: `$IN[1..4096]`, `$OUT[1..4096]`.
 pub const MAX_IO: u16 = 4096;
 
+/// The profile of the line's robot tech package (its production robots/controllers), besides `sim`.
+/// The export's profile name and plan2cell.toml's `[krl.techpkg]` table, shared with the backend and plan2cell.
+pub const TECHPKG_PROFILE: &str = "techpkg";
+
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct ProcessDefinition {
-    /// `sim` or `vw-ks24` (as the export's profile).
+    /// `sim` or [`TECHPKG_PROFILE`] (as the export's profile).
     pub profile: String,
     pub description: String,
     pub telegram: Telegram,
@@ -48,7 +52,7 @@ pub struct Telegram {
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct ProcessIo {
-    /// vw-ks24: the technology call during an operation's hold, e.g.
+    /// [`TECHPKG_PROFILE`]: the technology call during an operation's hold, e.g.
     /// `SEL_RES=SELECT(#MAKRO,580,TRUE,,,,,FALSE)`.
     pub weld_call: String,
     /// The `operation_type` the call applies to (e.g. `spot_weld`).
@@ -105,7 +109,7 @@ pub struct ProcessView {
     pub written: Vec<String>,
 }
 
-/// `POST /api/v1/process/init`: write the profile's sample (`sim` or `vw-ks24`).
+/// `POST /api/v1/process/init`: write the profile's sample (`sim` or [`TECHPKG_PROFILE`]).
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct InitProcess {
@@ -135,8 +139,8 @@ impl ProcessDefinition {
     pub fn validate(&self) -> Vec<ProcessIssue> {
         let mut issues = Vec::new();
         let mut issue = |field: String, message: String| issues.push(ProcessIssue { field, message });
-        if !["sim", "vw-ks24"].contains(&self.profile.as_str()) {
-            issue("profile".into(), format!("{:?}: sim or vw-ks24", self.profile));
+        if !["sim", TECHPKG_PROFILE].contains(&self.profile.as_str()) {
+            issue("profile".into(), format!("{:?}: sim or {TECHPKG_PROFILE}", self.profile));
         }
         for (field, base) in [("telegram.in_base", self.telegram.in_base), ("telegram.out_base", self.telegram.out_base)] {
             if base % 8 != 0 || base + TELEGRAM_BITS > MAX_IO {
@@ -229,7 +233,7 @@ fn io(dir: &str) -> &'static str {
 
 /// The sample definition of `profile`, as commented YAML, for `robots`.
 pub fn sample_yaml(profile: &str, robots: &[String]) -> String {
-    let vw = profile == "vw-ks24";
+    let techpkg = profile == TECHPKG_PROFILE;
     let robots: Vec<String> = if robots.is_empty() { vec!["robot1".into(), "robot2".into()] } else { robots.to_vec() };
     let mut y = format!(
         "# Process definition of this cell: the IOs and process settings its control code is generated with.\n\
@@ -242,8 +246,8 @@ pub fn sample_yaml(profile: &str, robots: &[String]) -> String {
          telegram:\n  in_base: 0\n  out_base: 0\n\
          processes:\n  spotWeld:\n"
     );
-    if vw {
-        y.push_str("    # The technology call during each weld's hold (VW KS24 SPS macro).\n    weld_call: SEL_RES=SELECT(#MAKRO,580,TRUE,,,,,FALSE)\n    op_type: spot_weld\n");
+    if techpkg {
+        y.push_str("    # The technology call during each weld's hold (the line's robot tech package SPS macro).\n    weld_call: SEL_RES=SELECT(#MAKRO,580,TRUE,,,,,FALSE)\n    op_type: spot_weld\n");
     } else {
         y.push_str("    weld_call: ''\n    op_type: spot_weld\n");
     }
@@ -277,7 +281,7 @@ mod tests {
 
     #[test]
     fn samples_parse_and_validate() {
-        for profile in ["sim", "vw-ks24"] {
+        for profile in ["sim", TECHPKG_PROFILE] {
             let text = sample_yaml(profile, &[]);
             let def: ProcessDefinition = serde_yaml::from_str(&text).unwrap_or_else(|e| panic!("{profile}: {e}\n{text}"));
             assert_eq!(def.robots.len(), 2);

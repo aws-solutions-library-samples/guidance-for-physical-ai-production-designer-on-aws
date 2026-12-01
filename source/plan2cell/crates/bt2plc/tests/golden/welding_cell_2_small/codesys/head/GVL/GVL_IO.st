@@ -10,8 +10,8 @@
  * Map in the I/O Mapping tab of each KUKA device under the PN-Controller:
  *   SafeIO_FDIO64_<tag> inputs  -> bySafeIn0_<tag>..bySafeIn7_<tag>
  *   SafeIO_FDIO64_<tag> outputs -> bySafeOut0_<tag>..bySafeOut7_<tag>
- *   VASS_DIO256_<tag> inputs    -> aVassInputData_<tag>
- *   VASS_DIO256_<tag> outputs   -> aVassOutputData_<tag>
+ *   PLC_DIO256_<tag> inputs    -> aPlcInputData_<tag>
+ *   PLC_DIO256_<tag> outputs   -> aPlcOutputData_<tag>
  *
  * Only PLC_PRG accesses this GVL: whole arrays and single bytes are copied
  * into / out of FB_Cell (never write single elements of these arrays).
@@ -44,9 +44,9 @@ VAR_GLOBAL
     bySafeOut6_R1           : BYTE;
     bySafeOut7_R1           : BYTE;
 
-    (* SLOT 2 - DIO256 VASS telegram (32 bytes each direction) *)
-    aVassInputData_R1       : ARRAY[0..31] OF BYTE;         (* VASS status FROM robot *)
-    aVassOutputData_R1      : ARRAY[0..31] OF BYTE;         (* VASS commands TO robot *)
+    (* SLOT 2 - DIO256 PLC telegram (32 bytes each direction) *)
+    aPlcInputData_R1       : ARRAY[0..31] OF BYTE;         (* PLC status FROM robot *)
+    aPlcOutputData_R1      : ARRAY[0..31] OF BYTE;         (* PLC commands TO robot *)
 
 
     (* ========================================================================
@@ -73,9 +73,9 @@ VAR_GLOBAL
     bySafeOut6_R2           : BYTE;
     bySafeOut7_R2           : BYTE;
 
-    (* SLOT 2 - DIO256 VASS telegram (32 bytes each direction) *)
-    aVassInputData_R2       : ARRAY[0..31] OF BYTE;         (* VASS status FROM robot *)
-    aVassOutputData_R2      : ARRAY[0..31] OF BYTE;         (* VASS commands TO robot *)
+    (* SLOT 2 - DIO256 PLC telegram (32 bytes each direction) *)
+    aPlcInputData_R2       : ARRAY[0..31] OF BYTE;         (* PLC status FROM robot *)
+    aPlcOutputData_R2      : ARRAY[0..31] OF BYTE;         (* PLC commands TO robot *)
 
 
 END_VAR

@@ -384,8 +384,10 @@ install -d -o factoryos -g factoryos "$sample"
 # Public mode: the export's manifest lists none (comment lines only); without one there is nothing to fetch either.
 sample_list="$release/assets/sample-data.txt"
 [ "$public" = 1 ] && [ ! -f "$sample_list" ] && sample_list=/dev/null
+listed=" "
 while read -r dir sha key; do
   case "$dir" in ''|'#'*) continue ;; esac
+  listed="$listed$dir "
   [ "$(cat "$sample/$dir/.sample-data.sha256" 2>/dev/null)" = "$sha" ] && continue
   log "sample data $dir"
   tmp=$(mktemp -d)
@@ -398,6 +400,15 @@ while read -r dir sha key; do
   chmod -R u=rwX,go=rX "$sample/$dir"
   rm -rf "$tmp"
 done < "$sample_list"
+# What the list no longer names (retired sample data) is deleted. An older release's cells/ link to it is left
+# dangling, which the backend skips (a sample cell must be a directory) and seeding does not copy.
+for old in "$sample"/*/; do
+  [ -d "$old" ] || continue
+  dir=$(basename "$old")
+  case "$listed" in *" $dir "*) continue ;; esac
+  log "sample data $dir: no longer listed, deleted"
+  rm -rf "${sample:?}/${dir:?}"
+done
 
 # --- sample cells: new ones from the release; existing ones are the planner's working copies.
 for cell in "$release"/cells/*/; do

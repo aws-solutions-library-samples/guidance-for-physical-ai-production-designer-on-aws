@@ -185,7 +185,7 @@ fn the_robot_simulator_sequence_on_the_plain_server() {
     let module = calls
         .iter()
         .find_map(|c| match &c.check {
-            Check::Module(m) if m.name == "VASS_DIO256" => Some(m),
+            Check::Module(m) if m.name == "PLC_DIO256" => Some(m),
             _ => None,
         })
         .unwrap();
@@ -198,7 +198,7 @@ fn the_robot_simulator_sequence_on_the_plain_server() {
         ("Device/Ethernet/kuka_robi1", 2, "7")
     );
     let plug = module.calls(&ModuleAction::Plug, &o, path);
-    assert!(plug[0].show().starts_with(r#"plug_device(deviceId="0x019B_0x0301_DIM 2", deviceType=83, deviceVersion="1 V8.2", install="SP22 Patch 1", moduleId="7", name="VASS_DIO256", parentPath="Device/Ethernet/kuka_robi1""#) && plug[0].show().contains("slotIndex=2"));
+    assert!(plug[0].show().starts_with(r#"plug_device(deviceId="0x019B_0x0301_DIM 2", deviceType=83, deviceVersion="1 V8.2", install="SP22 Patch 1", moduleId="7", name="PLC_DIO256", parentPath="Device/Ethernet/kuka_robi1""#) && plug[0].show().contains("slotIndex=2"));
     assert!(
         shown.iter().any(|c| c.starts_with(&format!(
             "resources/read(uri=\"codesys://project/{}/structure\")",
@@ -603,9 +603,9 @@ fn without_the_safety_module_slot_1_is_unplugged() {
         .collect();
     assert_eq!(
         modules,
-        ["SafeIO_FDIO64_R1", "VASS_DIO256_R1", "VASS_DIO256_R2"]
+        ["SafeIO_FDIO64_R1", "PLC_DIO256_R1", "PLC_DIO256_R2"]
     );
-    let st = "- p (x)\n  - Device (x) {g}\n    - Ethernet (x) {g}\n      - PN_Controller (x) {g}\n        - kuka_robi2 (x) {g}\n          - _64_safe_digital_in_and_outputs (x) {g}\n          - VASS_DIO256_R2 (x) {g}\n";
+    let st = "- p (x)\n  - Device (x) {g}\n    - Ethernet (x) {g}\n      - PN_Controller (x) {g}\n        - kuka_robi2 (x) {g}\n          - _64_safe_digital_in_and_outputs (x) {g}\n          - PLC_DIO256_R2 (x) {g}\n";
     let a = e.action(st);
     assert_eq!(
         a,

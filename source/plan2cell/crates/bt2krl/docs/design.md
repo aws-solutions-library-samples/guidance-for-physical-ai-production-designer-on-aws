@@ -84,26 +84,26 @@ to `bt_cell`, which never resumes the cycle (the head restarts from op 1 after r
 the robot interpreter itself was stopped: then the robot can still finish the current op's motion
 after a restart. This is the main unverified point (INSTALL.md says how to recover until then).
 
-## Profile vw-ks24 (M3)
+## Profile techpkg (M3)
 
-The IR gains the VW instructions (`VwAueInit`, `VwP0`, `VwAueWait`, `VwCycleStart`, `VwLock`,
-`VwUnlock`, `VwOnlineStop`, `VwMakro15`, `VwTechCall`, `VwAueEnd`); `SetStep` renders as
-`BT_PKTNR=k` (a global SIGNAL of `bt_config.dat` on `$OUT[97..112]`: the VW `P_PktNr_SPS` there is
-local to `vw_usr_r`, so a Folge that writes it fails with KSS error 2137) and `CheckPlan` as a `HALT` guard (there is no error-code signal bt2krl may
+The IR gains the tech-package instructions (`TpAueInit`, `TpP0`, `TpAueWait`, `TpCycleStart`, `TpLock`,
+`TpUnlock`, `TpOnlineStop`, `TpMakro15`, `TpTechCall`, `TpAueEnd`); `SetStep` renders as
+`BT_PKTNR=k` (a global SIGNAL of `bt_config.dat` on `$OUT[97..112]`: the tech package's `P_PktNr_SPS` there is
+local to `techpkg_usr_r`, so a Folge that writes it fails with KSS error 2137) and `CheckPlan` as a `HALT` guard (there is no error-code signal bt2krl may
 write). `lower` refuses what the profile cannot express: the permit bit, blind `MoveHome`, more
 zones than interlocks.
 
-**Why the release dwell exists.** VW has no 4-phase handshake. The head PLC derives its REQUEST
+**Why the release dwell exists.** the tech package has no 4-phase handshake. The head PLC derives its REQUEST
 bit from `A(80+n) OR NOT A(40+n)`, so the only moment it can see a release is the window where
 `A(80+n)` is clear and `A(40+n)` is set. Without a dwell that window lasts less than one robot
 cycle when the next op requests an interlock straight away, the head never drops its grant, and
-the next step change is a handshake violation. The two-robot test in `tests/vw_exec_dbg.rs`
-reproduces that in milliseconds; `vw_ks24.release_dwell_ms` (default 100 ms) closes it with
+the next step change is a handshake violation. The two-robot test in `tests/techpkg_exec_dbg.rs`
+reproduces that in milliseconds; `techpkg.release_dwell_ms` (default 100 ms) closes it with
 margin over one PROFINET cycle (8 ms on the sample robots) plus one head scan.
 
-**What the executor models.** The VW job handshake (PRG_NR / echo / SRB / Folge end), PF0, the
+**What the executor models.** The tech-package job handshake (PRG_NR / echo / SRB / Folge end), PF0, the
 ready and safety bits, the interlock levels, and the online driving condition (a withdrawn
-partner release stops the motion). It does not model the TPVW inline-form machinery, `$H_POS`
+partner release stops the motion). It does not model the tech package inline-form machinery, `$H_POS`
 capture, or the technology calls, which are no-ops for the protocol.
 
 ## Timing estimates (M4)

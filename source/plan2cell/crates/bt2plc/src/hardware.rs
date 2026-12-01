@@ -105,7 +105,7 @@ pub const RESERVED_DEVICE_NAMES: &[&str] = &[
     "GVL_Cell",
     "GVL_Program",
     "SafeIO_FDIO64",
-    "VASS_DIO256",
+    "PLC_DIO256",
     "Standard",
     "IoStandard",
     "IoDrvEthernet",
@@ -121,17 +121,17 @@ pub const RESERVED_DEVICE_NAMES: &[&str] = &[
     "ST_PROFIsafe_Trailer",
     "ST_SafeInput",
     "ST_SafeOutput",
-    "ST_VASS_ControlWord",
-    "ST_VASS_InputTelegram",
-    "ST_VASS_OutputTelegram",
-    "ST_VASS_StatusWord",
+    "ST_PLC_ControlWord",
+    "ST_PLC_InputTelegram",
+    "ST_PLC_OutputTelegram",
+    "ST_PLC_StatusWord",
     "ST_Waypoint",
     "GVL_DeviceParams",
     "GVL_IO",
     "FB_JointAngleEncoder",
     "FB_PROFIsafe_Simulator",
     "FB_ProgramPlayer",
-    "FB_VASS_DeviceSimulator",
+    "FB_PLC_DeviceSimulator",
     "PLC_PRG",
     "E_CellError",
     "E_CellState",
@@ -142,7 +142,7 @@ pub const RESERVED_DEVICE_NAMES: &[&str] = &[
     "ST_RobotOut",
     "ST_Ticket",
     "FB_Cell",
-    "FB_VassRobot",
+    "FB_PlcRobot",
     "FB_ZoneArbiter",
     // IEC 61131-3 / CODESYS keywords
     "ABSTRACT",
@@ -347,8 +347,8 @@ pub const RESERVED_DEVICE_NAMES: &[&str] = &[
     "FIND",
 ];
 
-/// Prefixes of the per-robot module names (`SafeIO_FDIO64_<tag>`, `VASS_DIO256_<tag>`).
-pub const RESERVED_DEVICE_NAME_PREFIXES: &[&str] = &["SafeIO_FDIO64_", "VASS_DIO256_"];
+/// Prefixes of the per-robot module names (`SafeIO_FDIO64_<tag>`, `PLC_DIO256_<tag>`).
+pub const RESERVED_DEVICE_NAME_PREFIXES: &[&str] = &["SafeIO_FDIO64_", "PLC_DIO256_"];
 
 /// Why `name` is not a valid robot device name, or `None`: an IEC identifier (a letter, then
 /// letters, digits and `_`, at most 64 characters) without `__`, not ending in `_`, and none of
@@ -597,7 +597,7 @@ mod tests {
             "MainTask",
             "Device",
             "ethernet",
-            "VASS_DIO256_R1",
+            "PLC_DIO256_R1",
             "safeio_fdio64_x",
             "FB_Cell",
             "a__b",

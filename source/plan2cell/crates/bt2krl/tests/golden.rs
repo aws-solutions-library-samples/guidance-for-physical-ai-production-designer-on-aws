@@ -77,11 +77,11 @@ fn cell_2robot_golden() {
 }
 
 #[test]
-fn welding_vw_ks24_golden() {
+fn welding_techpkg_golden() {
     golden_profile(
         "welding_cell_2_small",
-        Profile::VwKs24,
-        "welding_cell_2_small_vw",
-        &vw_cfg(),
+        Profile::TechPkg,
+        "welding_cell_2_small_techpkg",
+        &techpkg_cfg(),
     );
 }

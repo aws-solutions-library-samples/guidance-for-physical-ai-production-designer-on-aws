@@ -23,3 +23,6 @@ plan2cell/infra/omniverse/isaac-zenoh/terminal-agent/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# macOS Finder metadata
+.DS_Store

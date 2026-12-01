@@ -37,8 +37,8 @@ the dresser can consume or produce:
 ```
 
 In this workspace the catalogue is `assets/catalogue/`: the robot
-`kr240r2900`, the tool `sticktool` and the dressed robot
-`kr240r2900__sticktool`.
+`kr240r2900`, the tool `WELDING_GUN` and the dressed robot
+`kr240r2900__WELDING_GUN`.
 
 The dresser owns three of these directories: it reads
 `urdf-robot-collection/` and `urdf-tool-collection/` and writes
@@ -131,8 +131,8 @@ The end-effector — gripper, riveter, welding torch, etc. A tool is one
 rigid body: its root link (the link that is no joint's child,
 conventionally `World`) carries all visual and collision geometry. It
 may also declare a geometry-less TCP link ([below](#tool-centre-point-tcp)).
-The catalogue's `sticktool` is exactly that: `World`, `tcp`, and the
-fixed `tcp_joint` between them.
+The catalogue's `WELDING_GUN` is exactly that: `WeldingGunWithMount`,
+`tcp`, and the fixed `tcp_joint` between them.
 
 For auto-orient and the merge to land the tool correctly, the tool URDF
 must satisfy:
@@ -160,8 +160,8 @@ the tool-origin check is a stub (FR-017, BL-009).
 
 ### Tool centre point (TCP)
 
-A tool declares its working point (a stick tool's electrode tip, a
-gun's TCP) as a link named `tcp`, or `<anything>_tcp` (any case),
+A tool declares its working point (a welding gun's electrode
+tip) as a link named `tcp`, or `<anything>_tcp` (any case),
 reached from the root link through fixed joints. Its pose is given in
 the root (docking) frame:
 
@@ -197,8 +197,8 @@ kinematic tree and adds the tool as geometry, in this order:
   empty), then the tool's `name` (else its first link that is neither
   `World` nor a TCP link, else `tool`). File and directory names come
   from `--output` or the catalogue ids, not from this attribute:
-  `kr240r2900` and `sticktool` are both unnamed, so their dressed URDF
-  says `robot__tool`.
+  `kr240r2900` is unnamed and the tool is named `WELDING_GUN`, so their
+  dressed URDF says `robot__WELDING_GUN`.
 - `<reach_envelope …/>` ([Reach envelope](#reach-envelope)).
 - The robot's links in input order. A link with generated hulls has
   them in place of its `<collision>` elements

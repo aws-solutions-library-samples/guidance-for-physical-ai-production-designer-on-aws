@@ -138,8 +138,8 @@ def install(root: Path, patch_file: Path | None = None):
          '                        err = float("inf")\n'
          '                if err > self._cfg.schedule_deviation_rad:\n')
     edit("agents/robot/robot_agent.py",
-         '    return bool(task.get("vass")) and bool(traj) and all(\n',
-         '    return bool(task.get("vass") or task.get("controller_exact")) and bool(traj) and all(\n')
+         '    return bool(task.get("plc_interlock")) and bool(traj) and all(\n',
+         '    return bool(task.get("plc_interlock") or task.get("controller_exact")) and bool(traj) and all(\n')
     if patch_file is not None and changes:
         patch_file.parent.mkdir(parents=True, exist_ok=True)
         patch_file.write_text("".join(changes))

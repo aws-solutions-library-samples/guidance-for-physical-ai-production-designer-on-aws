@@ -28,7 +28,7 @@
  * Op supervision runs whenever a robot's production job is commanded / running, in any
  * cell state: op index sequence, zone ops left without grant, op index 0 while running.
  *
- * Portable: one FB_VassRobot instance per robot (no FB instance arrays), timers are
+ * Portable: one FB_PlcRobot instance per robot (no FB instance arrays), timers are
  * TIME stamps of one free-running clock (_tNow).
  *)
 
@@ -52,7 +52,7 @@ VAR_OUTPUT
     nErrorZone          : INT;              (* Zone of the fault, 0 = none *)
     bCycleActive        : BOOL;             (* START_JOBS or RUNNING *)
     bError              : BOOL;             (* Fault latched until the reset is done *)
-    bHomingRequired     : BOOL;         (* Profile vw-ks24: a robot is not at home and must be
+    bHomingRequired     : BOOL;         (* Profile techpkg: a robot is not at home and must be
                                            jogged there by the operator (no blind HOME Folge) *)
     bRecoveryRequired   : BOOL;             (* bRecoveryConfirm needed before homing (abort mid-cycle / start-up away from home) *)
     udiCycles           : UDINT;            (* Completed production cycles *)
@@ -71,7 +71,7 @@ VAR
     (* ========================================================================
        ROBOT DRIVERS (one instance per robot) AND ARBITER
        ======================================================================== *)
-    fbRobot_R1          : FB_VassRobot;     (* 1: robot1 - kuka_robi1 (192.168.100.11) *)
+    fbRobot_R1          : FB_PlcRobot;     (* 1: robot1 - kuka_robi1 (192.168.100.11) *)
     fbArbiter           : FB_ZoneArbiter;
 
     (* ========================================================================
@@ -162,7 +162,7 @@ VAR
     _bAll               : BOOL;
     _bSequential        : BOOL;
 
-    (* Profile vw-ks24: interlock grant / partner release encoding *)
+    (* Profile techpkg: interlock grant / partner release encoding *)
     _z                  : INT;
     _q                  : INT;
     _nIl                : INT;
@@ -583,8 +583,8 @@ E_CellState#CS_RECOVERY:
     END_IF
 
 E_CellState#CS_HOMING_SELECT:
-    IF GVL_Cell.PROFILE_VW THEN
-        (* VW cell.src starts a Folge only once the robot reports PF0, and there is no blind
+    IF GVL_Cell.PROFILE_TECHPKG THEN
+        (* The tech package's cell.src starts a Folge only once the robot reports PF0, and there is no blind
            home Folge: wait for the operator to jog every robot home (ERR_HOME_FAILED on
            T_HOME_LIMIT tells which robot is not at home). *)
         _bAll := TRUE;
@@ -870,7 +870,7 @@ FOR _r := 1 TO GVL_Cell.N_ROBOTS DO
         _dwGrant := DWORD#0;
     END_IF
     adwGrant[_r] := _dwGrant;
-    IF GVL_Cell.PROFILE_VW THEN
+    IF GVL_Cell.PROFILE_TECHPKG THEN
         (* Per interlock n of robot r: grant E(80+n) = the arbiter's zone bit, partner release
            E(40+n) = AND of the releases A(40+n) of the other members of that zone (the robot
            waits for it before it enters, and its online driving condition keeps watching it). *)
@@ -883,36 +883,36 @@ FOR _r := 1 TO GVL_Cell.N_ROBOTS DO
                     IF _q <> _r THEN
                         _nIlQ := GVL_Cell.anInterlock[(_q - 1) * GVL_Cell.N_ZONES + _z];
                         IF (_nIlQ >= 1) AND (_nIlQ <= 16) THEN
-                            _nIdx := GVL_Cell.VW_REL_OUT + _nIlQ - 1;
+                            _nIdx := GVL_Cell.TP_REL_OUT + _nIlQ - 1;
                             _nB := (_nIdx - 1) / 8;
                             _nBit := (_nIdx - 1) MOD 8;
-                            IF (SHR(BYTE_TO_WORD(astIn[_q].aVassIn[_nB]), _nBit) AND WORD#1) = WORD#0 THEN
+                            IF (SHR(BYTE_TO_WORD(astIn[_q].aPlcIn[_nB]), _nBit) AND WORD#1) = WORD#0 THEN
                                 _bPartner := FALSE;
                             END_IF
                         END_IF
                     END_IF
                 END_FOR
-                _nIdx := GVL_Cell.VW_REQ_OUT + _nIl - 1;
+                _nIdx := GVL_Cell.TP_REQ_OUT + _nIl - 1;
                 _nB := (_nIdx - 1) / 8;
                 _nBit := (_nIdx - 1) MOD 8;
                 IF _bGrantBit THEN
-                    _wBits := BYTE_TO_WORD(astOut[_r].aVassOut[_nB]) OR SHL(WORD#1, _nBit);
-                    astOut[_r].aVassOut[_nB] := WORD_TO_BYTE(_wBits);
+                    _wBits := BYTE_TO_WORD(astOut[_r].aPlcOut[_nB]) OR SHL(WORD#1, _nBit);
+                    astOut[_r].aPlcOut[_nB] := WORD_TO_BYTE(_wBits);
                 END_IF
-                _nIdx := GVL_Cell.VW_REL_OUT + _nIl - 1;
+                _nIdx := GVL_Cell.TP_REL_OUT + _nIl - 1;
                 _nB := (_nIdx - 1) / 8;
                 _nBit := (_nIdx - 1) MOD 8;
                 IF _bPartner AND NOT _bFault AND NOT _bFaultScan THEN
-                    _wBits := BYTE_TO_WORD(astOut[_r].aVassOut[_nB]) OR SHL(WORD#1, _nBit);
-                    astOut[_r].aVassOut[_nB] := WORD_TO_BYTE(_wBits);
+                    _wBits := BYTE_TO_WORD(astOut[_r].aPlcOut[_nB]) OR SHL(WORD#1, _nBit);
+                    astOut[_r].aPlcOut[_nB] := WORD_TO_BYTE(_wBits);
                 END_IF
             END_IF
         END_FOR
     ELSE
-        astOut[_r].aVassOut[GVL_Cell.GRANT_BYTE]     := DWORD_TO_BYTE(_dwGrant AND DWORD#16#FF);
-        astOut[_r].aVassOut[GVL_Cell.GRANT_BYTE + 1] := DWORD_TO_BYTE(SHR(_dwGrant, 8) AND DWORD#16#FF);
-        astOut[_r].aVassOut[GVL_Cell.GRANT_BYTE + 2] := DWORD_TO_BYTE(SHR(_dwGrant, 16) AND DWORD#16#FF);
-        astOut[_r].aVassOut[GVL_Cell.GRANT_BYTE + 3] := DWORD_TO_BYTE(SHR(_dwGrant, 24) AND DWORD#16#FF);
+        astOut[_r].aPlcOut[GVL_Cell.GRANT_BYTE]     := DWORD_TO_BYTE(_dwGrant AND DWORD#16#FF);
+        astOut[_r].aPlcOut[GVL_Cell.GRANT_BYTE + 1] := DWORD_TO_BYTE(SHR(_dwGrant, 8) AND DWORD#16#FF);
+        astOut[_r].aPlcOut[GVL_Cell.GRANT_BYTE + 2] := DWORD_TO_BYTE(SHR(_dwGrant, 16) AND DWORD#16#FF);
+        astOut[_r].aPlcOut[GVL_Cell.GRANT_BYTE + 3] := DWORD_TO_BYTE(SHR(_dwGrant, 24) AND DWORD#16#FF);
     END_IF
 END_FOR
 

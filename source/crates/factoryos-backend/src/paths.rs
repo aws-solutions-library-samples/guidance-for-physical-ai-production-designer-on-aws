@@ -100,8 +100,6 @@ pub fn plan2cell_binary() -> Option<PathBuf> {
 /// (`<cells>/<folder>`, `<cells>/<env>/<scene>`).
 pub(crate) type Sample = (&'static str, &'static str, &'static str, &'static str, &'static str);
 
-pub(crate) const WELDING_CELL: Sample =
-    ("WeldingCell", "self-contained dressed welding cell", "WeldingCell", "WeldingCell", "scene.yaml");
 pub(crate) const WELDING_CELL_2_SMALL: Sample = (
     "welding_cell_2_small",
     "two dressed KR240s, the umarell planner's cell (Agentic Planning)",
@@ -115,10 +113,7 @@ pub fn sample_cells() -> Vec<SampleCell> {
     let cells = cells_dir();
     let cells = std::fs::canonicalize(&cells).unwrap_or(cells);
     let path = |p: &str| cells.join(p).to_string_lossy().into_owned();
-    #[cfg(feature = "internal")]
-    let samples = crate::internal::sample_cells();
-    #[cfg(not(feature = "internal"))]
-    let samples = vec![WELDING_CELL, WELDING_CELL_2_SMALL];
+    let samples = [WELDING_CELL_2_SMALL];
     samples
         .into_iter()
         .map(|(name, note, cell_dir, env_dir, scene)| SampleCell {

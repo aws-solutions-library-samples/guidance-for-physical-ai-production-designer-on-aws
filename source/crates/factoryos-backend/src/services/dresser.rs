@@ -865,12 +865,12 @@ mod tests {
         std::fs::create_dir_all(robot_dir.join("meshes")).unwrap();
         std::fs::write(robot_dir.join("kr240.urdf"), ROBOT).unwrap();
         std::fs::write(robot_dir.join("meshes/link_6.obj"), "v -0.2396745 0 0\nv -0.5 0.1 0.1\nv -0.5 -0.1 -0.1\nf 1 2 3\n").unwrap();
-        let tool_dir = root.join("urdf-tool-collection/sticktool");
+        let tool_dir = root.join("urdf-tool-collection/WELDING_GUN");
         std::fs::create_dir_all(&tool_dir).unwrap();
-        std::fs::write(tool_dir.join("sticktool.urdf"), TOOL).unwrap();
+        std::fs::write(tool_dir.join("WELDING_GUN.urdf"), TOOL).unwrap();
 
         // Turned like jam2's tool: 270° about the tool axis, then 180° about z.
-        let request = DressRequest { robot: "kr240".into(), tool: "sticktool".into(), hull: "tight".into(), orient: [270, 0, 180], spin_deg: 0.0, attach_to: None };
+        let request = DressRequest { robot: "kr240".into(), tool: "WELDING_GUN".into(), hull: "tight".into(), orient: [270, 0, 180], spin_deg: 0.0, attach_to: None };
         let outcome = dress_pair(root, &request);
         assert_eq!(outcome.error, None, "{:?}", outcome.diagnostics);
         assert!(!outcome.diagnostics.iter().any(|d| d.text.starts_with("W030")), "the tool declares its TCP");
@@ -912,16 +912,16 @@ mod tests {
         std::fs::create_dir_all(robot_dir.join("meshes")).unwrap();
         std::fs::write(robot_dir.join("kr240.urdf"), ROBOT).unwrap();
         std::fs::write(robot_dir.join("meshes/link_6.obj"), "v -0.2396745 0 0\nv -0.5 0.1 0.1\nv -0.5 -0.1 -0.1\nf 1 2 3\n").unwrap();
-        let tool_dir = root.join("urdf-tool-collection/sticktool");
+        let tool_dir = root.join("urdf-tool-collection/WELDING_GUN");
         std::fs::create_dir_all(&tool_dir).unwrap();
-        std::fs::write(tool_dir.join("sticktool.urdf"), TOOL).unwrap();
-        let request = DressRequest { robot: "kr240".into(), tool: "sticktool".into(), hull: "tight".into(), orient: [270, 0, 180], spin_deg: 0.0, attach_to: None };
+        std::fs::write(tool_dir.join("WELDING_GUN.urdf"), TOOL).unwrap();
+        let request = DressRequest { robot: "kr240".into(), tool: "WELDING_GUN".into(), hull: "tight".into(), orient: [270, 0, 180], spin_deg: 0.0, attach_to: None };
         let outcome = dress_pair(root, &request);
         assert_eq!(outcome.error, None);
         let dressed_path = root.join(outcome.output_rel.unwrap());
 
-        let on_robot = tcp_view(root, AssetKind::Dressed, "kr240__sticktool", &dressed_path).unwrap();
-        assert_eq!((on_robot.tool.as_str(), on_robot.parent_frame.as_str()), ("sticktool", "link_6"));
+        let on_robot = tcp_view(root, AssetKind::Dressed, "kr240__WELDING_GUN", &dressed_path).unwrap();
+        assert_eq!((on_robot.tool.as_str(), on_robot.parent_frame.as_str()), ("WELDING_GUN", "link_6"));
         assert_close(on_robot.pose.xyz, EXPECTED_TCP);
         assert_eq!(on_robot.axis, [-1.0, 0.0, 0.0], "the planners' tool axis: -x of link_6");
         // An edited TCP is placed through the mount, as saving it would write it.
@@ -929,8 +929,8 @@ mod tests {
         let edited = dresser_tcp::compose(&mount, &Origin { xyz: [0.68, -0.0005, -0.0056], rpy: [0.0; 3] });
         assert_close(edited.xyz, [-0.9196745, EXPECTED_TCP[1], EXPECTED_TCP[2]]);
 
-        let tool_path = urdf_path(root, AssetKind::Tool, "sticktool");
-        let on_tool = tcp_view(root, AssetKind::Tool, "sticktool", &tool_path).unwrap();
+        let tool_path = urdf_path(root, AssetKind::Tool, "WELDING_GUN");
+        let on_tool = tcp_view(root, AssetKind::Tool, "WELDING_GUN", &tool_path).unwrap();
         assert_eq!(on_tool.parent_frame, "World");
         assert_eq!(on_tool.mount, Some(Origin::default()));
         assert_close(on_tool.pose.xyz, [0.6695255, -0.0005, -0.0056]);
@@ -951,7 +951,7 @@ mod tests {
 
     fn view() -> TcpView {
         TcpView {
-            tool: "sticktool".into(),
+            tool: "WELDING_GUN".into(),
             parent_frame: "link_6".into(),
             mount: Some(Origin::default()),
             axis: [-1.0, 0.0, 0.0],

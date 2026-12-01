@@ -20,8 +20,8 @@ Application.GVL_IO.bySafeOut4_R1,8 safe digital outputs@4,,safe commands to robo
 Application.GVL_IO.bySafeOut5_R1,8 safe digital outputs@5,,safe commands to robot byte 5,,SafeIO_FDIO64_R1
 Application.GVL_IO.bySafeOut6_R1,8 safe digital outputs@6,,safe commands to robot byte 6,,SafeIO_FDIO64_R1
 Application.GVL_IO.bySafeOut7_R1,8 safe digital outputs@7,,safe commands to robot byte 7,,SafeIO_FDIO64_R1
-Application.GVL_IO.aVassInputData_R1,Inputs,,VASS status from robot,,VASS_DIO256_R1
-Application.GVL_IO.aVassOutputData_R1,Outputs,,VASS commands to robot,,VASS_DIO256_R1
+Application.GVL_IO.aPlcInputData_R1,Inputs,,PLC status from robot,,PLC_DIO256_R1
+Application.GVL_IO.aPlcOutputData_R1,Outputs,,PLC commands to robot,,PLC_DIO256_R1
 //
 // R2 robot2 (kuka-robi2, 192.168.100.12)
 //
@@ -41,5 +41,5 @@ Application.GVL_IO.bySafeOut4_R2,8 safe digital outputs@4,,safe commands to robo
 Application.GVL_IO.bySafeOut5_R2,8 safe digital outputs@5,,safe commands to robot byte 5,,SafeIO_FDIO64_R2
 Application.GVL_IO.bySafeOut6_R2,8 safe digital outputs@6,,safe commands to robot byte 6,,SafeIO_FDIO64_R2
 Application.GVL_IO.bySafeOut7_R2,8 safe digital outputs@7,,safe commands to robot byte 7,,SafeIO_FDIO64_R2
-Application.GVL_IO.aVassInputData_R2,Inputs,,VASS status from robot,,VASS_DIO256_R2
-Application.GVL_IO.aVassOutputData_R2,Outputs,,VASS commands to robot,,VASS_DIO256_R2
+Application.GVL_IO.aPlcInputData_R2,Inputs,,PLC status from robot,,PLC_DIO256_R2
+Application.GVL_IO.aPlcOutputData_R2,Outputs,,PLC commands to robot,,PLC_DIO256_R2

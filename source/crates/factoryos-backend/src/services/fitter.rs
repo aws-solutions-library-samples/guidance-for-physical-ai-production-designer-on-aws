@@ -1807,7 +1807,7 @@ mod tests {
         let (path, _) = inner.save_scene(&originals, &|_| false).unwrap();
         assert_eq!(path, originals.scenes_dir().join("scene-fit/scene.yaml"));
         let text = std::fs::read_to_string(&path).unwrap();
-        assert!(text.contains("dressed_urdf: ../../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf"), "{text}");
+        assert!(text.contains("dressed_urdf: ../../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf"), "{text}");
         assert!(text.contains(&format!("urdf: {}", originals.products.join("bug_cube/bug_cube.urdf").display())), "{text}");
         assert!(!text.contains("cells/"), "{text}");
         assert_eq!(inner.state.scene_seq, seq + 1, "the editor adopts the rewritten scene");

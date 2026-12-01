@@ -22,7 +22,7 @@ VAR_GLOBAL CONSTANT
     PROD_FOLGE              : WORD := WORD#11;                  (* default production Folge *)
     HOME_FOLGE              : WORD := WORD#125;                 (* blind homing *)
     JOB_NUMBER_BYTE         : BOOL := TRUE;                     (* FALSE: WORD LE bytes 2-3, TRUE: byte 2 *)
-    PROFILE_VW              : BOOL := TRUE;                     (* TRUE: VW KS24 signal map and Folge handshake instead of the simulator telegram *)
+    PROFILE_TECHPKG         : BOOL := TRUE;                     (* TRUE: tech-package signal map and Folge handshake instead of the simulator telegram *)
     GRANT_POLICY            : E_GrantPolicy := E_GrantPolicy.GP_PLANNED;
     HOME_SEQUENTIAL         : BOOL := TRUE;
     AUTO_RUN                : BOOL := TRUE;                     (* start the next cycle automatically *)
@@ -44,22 +44,22 @@ VAR_GLOBAL CONSTANT
     T_HOME_LIMIT            : TIME := T#15S500MS;
 
     (* ========================================================================
-       VW KS24 SIGNAL INDICES (used when PROFILE_VW; $IN/$OUT index, 1-based)
+       TECH-PACKAGE SIGNAL INDICES (used when PROFILE_TECHPKG; $IN/$OUT index, 1-based)
        ======================================================================== *)
-    VW_READY_OUT            : INT := 9;                         (* O_R_Bereit *)
-    VW_RK100_OUT            : INT := 10;                        (* O_R_RK100 safety circuit *)
-    VW_AUTO_OUT             : INT := 12;                        (* O_R_Auto *)
-    VW_ESTOP_OUT            : INT := 13;                        (* O_R_Notaus *)
-    VW_END_OUT              : INT := 14;                        (* O_R_F_ENDE / LPKT *)
-    VW_PF0_OUT              : INT := 15;                        (* O_R_PFO home position *)
-    VW_STEP_OUT             : INT := 97;                        (* P_PktNr_SPS op index (16 bits) *)
-    VW_REL_OUT              : INT := 41;                        (* interlock releases A41-56 *)
-    VW_REQ_OUT              : INT := 81;                        (* interlock requests A81-96 *)
-    VW_ERR_OUT              : INT := 225;                       (* VW_FEH_BIN_A error code (8 bits) *)
-    VW_DRIVES_IN            : INT := 10;                        (* I_R_Ant_Ein *)
-    VW_SRB_IN               : INT := 9;                         (* I_R_SRB Folge start *)
-    VW_RESET_IN             : INT := 26;                        (* I_R_Quit_St acknowledge *)
-    anInterlock             : ARRAY[1..4] OF INT := [1,2,1,2];  (* robot r, zone z -> VW interlock 1..16 (0 = not a member): index (r-1)*2+z *)
+    TP_READY_OUT            : INT := 9;                         (* O_R_Bereit *)
+    TP_RK100_OUT            : INT := 10;                        (* O_R_RK100 safety circuit *)
+    TP_AUTO_OUT             : INT := 12;                        (* O_R_Auto *)
+    TP_ESTOP_OUT            : INT := 13;                        (* O_R_Notaus *)
+    TP_END_OUT              : INT := 14;                        (* O_R_F_ENDE / LPKT *)
+    TP_PF0_OUT              : INT := 15;                        (* O_R_PFO home position *)
+    TP_STEP_OUT             : INT := 97;                        (* P_PktNr_SPS op index (16 bits) *)
+    TP_REL_OUT              : INT := 41;                        (* interlock releases A41-56 *)
+    TP_REQ_OUT              : INT := 81;                        (* interlock requests A81-96 *)
+    TP_ERR_OUT              : INT := 225;                       (* TP_FEH_BIN_A error code (8 bits) *)
+    TP_DRIVES_IN            : INT := 10;                        (* I_R_Ant_Ein *)
+    TP_SRB_IN               : INT := 9;                         (* I_R_SRB Folge start *)
+    TP_RESET_IN             : INT := 26;                        (* I_R_Quit_St acknowledge *)
+    anInterlock             : ARRAY[1..4] OF INT := [1,2,1,2];  (* robot r, zone z -> tech-package interlock 1..16 (0 = not a member): index (r-1)*2+z *)
 
     (* ========================================================================
        ROBOTS (index = BT order)

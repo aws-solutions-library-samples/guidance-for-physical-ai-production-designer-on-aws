@@ -601,7 +601,7 @@ Verified against trust-platform rev `be8d81a4a7ab16ca7554b8be0f4723161ec1a47b` (
 - **CONFIRMED, with a correction** `trust_runtime::value::Duration` is a custom type (`struct Duration { nanos: i64 }`, `from_millis(i64)`), not `std::time::Duration`. `ArrayValue::from_untyped_parts` returns a `Result`. `elements_mut()` exists.
 - **CONFIRMED by code** Path access to a namespaced GVL fails for writes and for element reads.
   - In `host/boundary/resolver.rs`, a non-simple path is parsed into `Field{Name("GVL_IO"),…}`. `classify_root("GVL_IO")` then finds no global and no program variable and returns `Err(BoundaryError::UnresolvedName…)`.
-  - So `try_set_input("GVL_IO.aVassInputData[0]")` and `get_output("GVL_IO.aVassOutputData[0]")` both fail.
+  - So `try_set_input("GVL_IO.aPlcInputData[0]")` and `get_output("GVL_IO.aPlcOutputData[0]")` both fail.
   - Reading the whole variable works: `resolve_read` tries `get_global(path)` first.
   - No repo test covers boundary paths into namespaced GVLs.
 
@@ -704,22 +704,22 @@ fn get_elem(h: &TestHarness, g: &str, i: usize) -> Value {
 }
 #[test]
 fn head_one_scan() {
-    let gvl = "{attribute 'qualified_only'}\nNAMESPACE GVL_IO\nVAR_GLOBAL\n aVassInputData : ARRAY[0..31] OF BYTE;\n aVassOutputData : ARRAY[0..31] OF BYTE;\nEND_VAR\nEND_NAMESPACE\n";
-    let prg = "PROGRAM PLC_PRG\nIF GVL_IO.aVassInputData[0].3 THEN GVL_IO.aVassOutputData[0] := BYTE#1; END_IF\nEND_PROGRAM\n";
+    let gvl = "{attribute 'qualified_only'}\nNAMESPACE GVL_IO\nVAR_GLOBAL\n aPlcInputData : ARRAY[0..31] OF BYTE;\n aPlcOutputData : ARRAY[0..31] OF BYTE;\nEND_VAR\nEND_NAMESPACE\n";
+    let prg = "PROGRAM PLC_PRG\nIF GVL_IO.aPlcInputData[0].3 THEN GVL_IO.aPlcOutputData[0] := BYTE#1; END_IF\nEND_PROGRAM\n";
     let files = [("GVL_IO.st", gvl), ("PLC_PRG.st", prg)];
     let d = st_check(&files); assert!(d.is_empty(), "{}", d.join("\n"));
     let texts: Vec<&str> = files.iter().map(|(_, t)| *t).collect();
     let mut h = TestHarness::from_sources(&texts).unwrap_or_else(|e| panic!("{e}")); // PLC_PRG auto-instantiated
-    set_elem(&mut h, "GVL_IO.aVassInputData", 0, Value::Byte(0b1000));
+    set_elem(&mut h, "GVL_IO.aPlcInputData", 0, Value::Byte(0b1000));
     h.advance_time(Duration::from_millis(4));
     let r = h.cycle(); assert!(r.errors.is_empty(), "{:?}", r.errors);
-    assert_eq!(get_elem(&h, "GVL_IO.aVassOutputData", 0), Value::Byte(1));
+    assert_eq!(get_elem(&h, "GVL_IO.aPlcOutputData", 0), Value::Byte(1));
 }
 ```
 
 For the two-PLC simulation, keep one harness per PLC and move whole arrays between them with `get_global(..).cloned()` and `set_global(..)` between cycles. Bounds and element variants must match on both sides.
 
-The path API (`try_set_input("GVL_IO.x[0]")`, and the same through the `trust-dev agent`) cannot write namespaced GVLs. If you need it, generate a small bridge PROGRAM in trust mode, placed first so it runs first: `PROGRAM SIM_IN VAR a : ARRAY[0..31] OF BYTE; END_VAR GVL_IO.aVassInputData := a; END_PROGRAM`. Then write `SIM_IN.a[0]`, which resolves through the program root. Read outputs whole, by their exact name. Whole-array assignment in this bridge is untested.
+The path API (`try_set_input("GVL_IO.x[0]")`, and the same through the `trust-dev agent`) cannot write namespaced GVLs. If you need it, generate a small bridge PROGRAM in trust mode, placed first so it runs first: `PROGRAM SIM_IN VAR a : ARRAY[0..31] OF BYTE; END_VAR GVL_IO.aPlcInputData := a; END_PROGRAM`. Then write `SIM_IN.a[0]`, which resolves through the program root. Read outputs whole, by their exact name. Whole-array assignment in this bridge is untested.
 
 Run `head_one_scan` first to settle three things I could not check here:
 1. Whether `default-features = false` builds.

@@ -522,21 +522,21 @@ fn progrunning_low_longer_than_the_debounce_is_still_a_stop() {
     );
 }
 
-// ───────────────────────────── profile vw-ks24 (Part B) ─────────────────────────────
+// ───────────────────────────── profile techpkg (Part B) ─────────────────────────────
 
-/// bt2plc head PLC in profile `vw-ks24` (no robot simulators), with the interlock map that both
+/// bt2plc head PLC in profile `techpkg` (no robot simulators), with the interlock map that both
 /// sides share through program.json.
-fn head_only_vw(text: &str, interlocks: &[(&str, u8)]) -> (Generated, bt2plc::Config) {
+fn head_only_techpkg(text: &str, interlocks: &[(&str, u8)]) -> (Generated, bt2plc::Config) {
     let mut cfg = bt2plc::Config::default();
     cfg.robot_sim.enabled = false;
-    cfg.protocol.profile = bt2plc::config::Profile::VwKs24;
+    cfg.protocol.profile = bt2plc::config::Profile::TechPkg;
     cfg.protocol.max_zones = 16;
-    cfg.protocol.plan_id_byte = 12; // free PLC -> robot byte on the KS24 robots
+    cfg.protocol.plan_id_byte = 12; // free PLC -> robot byte on the production robots
     cfg.cell.job_number = bt2plc::config::JobNumber::Byte;
     // The head is generated for this task interval (a realistic cell-PLC cycle) and the
     // co-simulation runs it at exactly that rate: 20 ms instead of 4 ms keeps these runs
     // affordable. The release dwell bt2krl emits (50 ms) still covers a head scan plus a
-    // device scan, which is what the VW scheme needs.
+    // device scan, which is what the tech-package scheme needs.
     cfg.codesys.main_task_ms = 20;
     let map: std::collections::BTreeMap<String, u8> = interlocks
         .iter()
@@ -564,8 +564,8 @@ fn head_only_vw(text: &str, interlocks: &[(&str, u8)]) -> (Generated, bt2plc::Co
     (g, cfg)
 }
 
-fn vw_models(g: &Generated) -> (Vec<Program>, RobotModels) {
-    let cfg = vw_cfg_for(g);
+fn techpkg_models(g: &Generated) -> (Vec<Program>, RobotModels) {
+    let cfg = techpkg_cfg_for(g);
     let programs: Vec<Program> = g
         .plan
         .robots
@@ -580,26 +580,26 @@ fn vw_models(g: &Generated) -> (Vec<Program>, RobotModels) {
         &programs,
         &cfg,
         &Options {
-            profile: bt2krl::Profile::VwKs24,
+            profile: bt2krl::Profile::TechPkg,
             ..Default::default()
         },
     )
-    .expect("bt2krl generates the vw-ks24 KRL");
+    .expect("bt2krl generates the techpkg KRL");
     let m: RobotModels = programs
         .iter()
         .enumerate()
         .map(|(ri, p)| {
-            let e = vw_executor(p, &cfg);
+            let e = techpkg_executor(p, &cfg);
             (ri, Box::new(KrlRobot(e)) as Box<dyn RobotModel>)
         })
         .collect();
     (programs, m)
 }
 
-/// bt2krl config for the vw profile: every robot KR240 without external axes, PLAN_ID on the
+/// bt2krl config for the techpkg profile: every robot KR240 without external axes, PLAN_ID on the
 /// same free byte as the head, interlocks from program.json.
-fn vw_cfg_for(g: &Generated) -> Config {
-    let mut s = String::from("[vw_ks24]\nplan_id_byte = 12\n");
+fn techpkg_cfg_for(g: &Generated) -> Config {
+    let mut s = String::from("[techpkg]\nplan_id_byte = 12\n");
     for r in &g.plan.robots {
         s.push_str(&format!(
             "[[robot]]\nns = \"{}\"\nmodel = \"KR240R2900_ULTRA\"\ne_axes = \"none\"\n",
@@ -609,17 +609,17 @@ fn vw_cfg_for(g: &Generated) -> Config {
     Config::parse(&s).unwrap()
 }
 
-fn vw_executor(p: &Program, cfg: &Config) -> Executor {
+fn techpkg_executor(p: &Program, cfg: &Config) -> Executor {
     let s = bt2krl::lower::RobotSetup::resolve(p, cfg, true).unwrap();
-    let l = bt2krl::lower::lower(p, &s, cfg, bt2krl::Profile::VwKs24).unwrap();
+    let l = bt2krl::lower::lower(p, &s, cfg, bt2krl::Profile::TechPkg).unwrap();
     Executor::new(p, &s, cfg, &l).unwrap()
 }
 
 #[test]
-fn vw_ks24_welding_cell_runs_two_cycles() {
-    let (g, plc) = head_only_vw(&plan_text(WELDING), &[("IL01", 1), ("IL02", 11)]);
-    assert!(plc.protocol.profile.is_vw());
-    let (_p, m) = vw_models(&g);
+fn techpkg_welding_cell_runs_two_cycles() {
+    let (g, plc) = head_only_techpkg(&plan_text(WELDING), &[("IL01", 1), ("IL02", 11)]);
+    assert!(plc.protocol.profile.is_techpkg());
+    let (_p, m) = techpkg_models(&g);
     let rep = run_with(
         &g.plan,
         &plc,
@@ -649,7 +649,7 @@ fn vw_ks24_welding_cell_runs_two_cycles() {
         "{:?}",
         rep.cell_errors
     );
-    // The BT's Parallel pairs still overlap through the VW interlocks.
+    // The BT's Parallel pairs still overlap through the tech-package interlocks.
     for (a, b) in [("W01", "W13"), ("W03", "W14"), ("W05", "W11")] {
         for cycle in 1..=2 {
             let ov = rep
@@ -669,9 +669,9 @@ fn vw_ks24_welding_cell_runs_two_cycles() {
 }
 
 #[test]
-fn vw_ks24_single_robot_sample_runs() {
-    let (g, plc) = head_only_vw(&plan_text(TWO_ROBOT), &[]);
-    let (_p, m) = vw_models(&g);
+fn techpkg_single_robot_sample_runs() {
+    let (g, plc) = head_only_techpkg(&plan_text(TWO_ROBOT), &[]);
+    let (_p, m) = techpkg_models(&g);
     let rep = run_with(&g.plan, &plc, &g.projects, &SimOptions::default(), m).unwrap();
     println!("{}", rep.summary());
     verify_or_dump(&rep, &g.plan);
@@ -679,11 +679,11 @@ fn vw_ks24_single_robot_sample_runs() {
 }
 
 #[test]
-fn vw_ks24_robot_fault_needs_manual_homing() {
+fn techpkg_robot_fault_needs_manual_homing() {
     // An injected robot fault aborts the cycle. In this profile there is no blind HOME Folge:
     // the head must report that the robot has to be jogged home, not home it itself.
-    let (g, plc) = head_only_vw(&plan_text(WELDING), &[("IL01", 1), ("IL02", 11)]);
-    let (_p, m) = vw_models(&g);
+    let (g, plc) = head_only_techpkg(&plan_text(WELDING), &[("IL01", 1), ("IL02", 11)]);
+    let (_p, m) = techpkg_models(&g);
     let rep = run_with(
         &g.plan,
         &plc,
@@ -725,10 +725,10 @@ fn vw_ks24_robot_fault_needs_manual_homing() {
 }
 
 #[test]
-#[ignore = "diagnostic: short vw-ks24 run with a full event dump"]
-fn vw_ks24_trace() {
-    let (g, plc) = head_only_vw(&plan_text(WELDING), &[("IL01", 1), ("IL02", 11)]);
-    let (_p, m) = vw_models(&g);
+#[ignore = "diagnostic: short techpkg run with a full event dump"]
+fn techpkg_trace() {
+    let (g, plc) = head_only_techpkg(&plan_text(WELDING), &[("IL01", 1), ("IL02", 11)]);
+    let (_p, m) = techpkg_models(&g);
     let rep = run_with(
         &g.plan,
         &plc,

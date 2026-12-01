@@ -15,7 +15,7 @@ build.write_to("out/welding".as_ref(), false)?;    // plc/, krl/, BUILD.md, plan
 ```
 
 - [`effective`](src/lib.rs) applies the options to both tool configs (profile, robot simulators,
-  the VW job-number / zone / PLAN_ID-byte rules, the shared robot model) and reports what it
+  the tech-package profile's job-number / zone / PLAN_ID-byte rules, the shared robot model) and reports what it
   adjusted.
 - [`plan`](src/lib.rs) plans without generating code; [`explain_robot`](src/lib.rs) prints one
   robot's KRL plan.

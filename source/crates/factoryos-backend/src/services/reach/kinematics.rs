@@ -154,7 +154,7 @@ pub(crate) mod tests {
     use super::*;
 
     pub fn kr240() -> urdf_rs::Robot {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/jam2/kr240r2900__sticktool/kr240r2900__sticktool.urdf");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/jam2/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf");
         urdf_rs::read_file(path).unwrap()
     }
 

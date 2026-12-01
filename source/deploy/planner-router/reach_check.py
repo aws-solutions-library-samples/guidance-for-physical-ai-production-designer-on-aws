@@ -105,7 +105,7 @@ def tool_spheres(tcp: dict) -> dict:
 
 
 def model_name(urdf: str) -> str:
-    """robotmodel's model key, from the dressed URDF's file name (`kr240r2900__sticktool` -> `kr240r2900`)."""
+    """robotmodel's model key, from the dressed URDF's file name (`kr240r2900__WELDING_GUN` -> `kr240r2900`)."""
     stem = os.path.splitext(os.path.basename(urdf))[0]
     return stem.split("__", 1)[0]
 

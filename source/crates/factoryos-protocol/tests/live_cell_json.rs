@@ -60,8 +60,8 @@ fn the_live_cell_scene_parses_without_losing_fields() {
     // The backend's variants of an OBJ (its `Registered` reply), filled in before the doc goes out.
     assert_eq!(obj.glb.as_ref().map(|glb| glb.media_type.as_str()), Some("model/gltf-binary"));
     assert!(obj.lod.is_some());
-    assert!(model.meshes["package://kr240r2900__sticktool/meshes/base_hull.stl"].glb.is_none(), "no variants made: none");
-    assert!(model.meshes.contains_key("package://kr240r2900__sticktool/meshes/base_hull.stl"));
+    assert!(model.meshes["package://kr240r2900__WELDING_GUN/meshes/base_hull.stl"].glb.is_none(), "no variants made: none");
+    assert!(model.meshes.contains_key("package://kr240r2900__WELDING_GUN/meshes/base_hull.stl"));
     let robot2 = doc.node("world/robots/robot2").unwrap();
     assert_eq!(robot2.pose.xyz[2], 0.5, "on its pedestal");
     assert!(matches!(kind("world/pedestals/robot2"), NodeKind::Cylinder { height, .. } if *height == 0.5));

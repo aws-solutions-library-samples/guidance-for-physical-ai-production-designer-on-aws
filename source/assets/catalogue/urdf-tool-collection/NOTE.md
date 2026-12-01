@@ -13,7 +13,7 @@ This is the docking point where the tool connects to the robot's end-effector. T
 
 ### Tool centre point (TCP)
 
-Declare the tool's working point (a stick tool's electrode tip, a gun's TCP) as a link named `tcp`
+Declare the tool's working point (a welding gun's electrode tip) as a link named `tcp`
 on a fixed joint from the root link, its origin in the docking-interface frame:
 
 ```xml
@@ -40,4 +40,4 @@ Each tool lives in its own directory: `<TOOL_NAME>/<TOOL_NAME>.urdf` with meshes
 
 ### Note
 
-URDF files and meshes sourced from customer data are not checked in here.
+Only tools whose URDF and meshes may be published are checked in here.

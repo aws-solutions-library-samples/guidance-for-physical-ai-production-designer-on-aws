@@ -435,7 +435,7 @@ pub fn load_base_positions(
     for r in robots {
         let id = &r.robot_id;
         // A scene generated upstream names robots with ITS ids (e.g.
-        // "kr240r2900__sticktool") while the cell uses the plant/planner ids
+        // "kr240r2900__WELDING_GUN") while the cell uses the plant/planner ids
         // ("robot1"). cell.yaml's `scene_id` bridges the two, exactly as the
         // viewers' scene lookup does — so resolve
         // through `scene_id` first and fall back to `robot_id`. Without this a

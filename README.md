@@ -170,9 +170,9 @@ Choose **Open Product & Task**, and in the **Catalogue** section choose `weld_bo
 
 ### 2. Robo Dresser: mount the tool on the robot
 
-Choose **Open Dresser**, pick the robot `kr240r2900` and the tool `sticktool`, and choose **Dress**.
+Choose **Open Dresser**, pick the robot `kr240r2900` and the tool `WELDING_GUN`, and choose **Dress**.
 
-**Result:** the dressed robot `kr240r2900__sticktool`, with no issues under **Diagnostics**.
+**Result:** the dressed robot `kr240r2900__WELDING_GUN`, with no issues under **Diagnostics**.
 
 ### 3. Robo Fitter: lay out the cell
 

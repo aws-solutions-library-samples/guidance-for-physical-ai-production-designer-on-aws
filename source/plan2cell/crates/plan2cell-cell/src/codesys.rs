@@ -2338,7 +2338,7 @@ mod tests {
             m(1, "SafeIO", k1).action(st),
             ModuleAction::Rename("_64_safe_digital_in_and_outputs".into())
         );
-        assert_eq!(m(2, "VASS", k1).action(st), ModuleAction::Plug);
+        assert_eq!(m(2, "DIO256", k1).action(st), ModuleAction::Plug);
         assert_eq!(
             m(1, "_64_safe_digital_in_and_outputs", k1).action(st),
             ModuleAction::Present
@@ -2612,12 +2612,12 @@ mod tests {
 
     #[test]
     fn csv_rows_of_absent_modules() {
-        let csv = "//CoDeSys Mapping Export V1.2\n//x\nApplication.GVL_IO.a,8 safe digital inputs,,d,,SafeIO_FDIO64\nApplication.GVL_IO.b,ch,,d,,VASS_DIO256\n";
+        let csv = "//CoDeSys Mapping Export V1.2\n//x\nApplication.GVL_IO.a,8 safe digital inputs,,d,,SafeIO_FDIO64\nApplication.GVL_IO.b,ch,,d,,PLC_DIO256\n";
         let (t, n) = drop_rows(csv, &["SafeIO_FDIO64".to_string()]);
         assert_eq!(n, 1);
         assert_eq!(
             t,
-            "//CoDeSys Mapping Export V1.2\n//x\nApplication.GVL_IO.b,ch,,d,,VASS_DIO256\n"
+            "//CoDeSys Mapping Export V1.2\n//x\nApplication.GVL_IO.b,ch,,d,,PLC_DIO256\n"
         );
         assert_eq!(drop_rows(csv, &[]), (csv.to_string(), 0));
     }

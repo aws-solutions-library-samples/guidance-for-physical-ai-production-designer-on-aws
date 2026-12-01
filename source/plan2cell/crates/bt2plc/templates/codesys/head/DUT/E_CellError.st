@@ -1,7 +1,7 @@
 (*
  * E_CellError
  *
- * Fault codes of the cell (FB_Cell.eError), the robot drivers (FB_VassRobot.eError)
+ * Fault codes of the cell (FB_Cell.eError), the robot drivers (FB_PlcRobot.eError)
  * and the zone arbiter (FB_ZoneArbiter.eFault). ERR_NONE = no fault.
  *)
 
@@ -9,7 +9,7 @@ TYPE E_CellError :
 (
     ERR_NONE                := 0,
 
-    (* VASS bring-up and job handshake (FB_VassRobot) *)
+    (* PLC bring-up and job handshake (FB_PlcRobot) *)
     ERR_SAFETY_TIMEOUT      := 10,      (* SafeIn0.0 / SafeIn1.4 not reported *)
     ERR_DRIVES_TIMEOUT      := 11,      (* DrivesOn not reported *)
     ERR_EXT_TIMEOUT         := 12,      (* EXT mode not reported *)

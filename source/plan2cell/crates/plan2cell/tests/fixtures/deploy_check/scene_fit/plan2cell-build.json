@@ -5,7 +5,7 @@
   "cell_id": "scene_fit",
   "plan_id": "16#A1BE",
   "options": {
-    "profile": "vw-ks24",
+    "profile": "techpkg",
     "plc": "codesys",
     "robot_sim": true,
     "krl": true,
@@ -55,10 +55,10 @@
   "st_checked": true,
   "files": 58,
   "notes": [
-    "vw-ks24: job_number set to \"byte\" (PRG_NR is 8 bits)",
-    "vw-ks24: max_zones set to 16 (the VW robot interlocks)",
-    "vw-ks24: no PLAN_ID check (set plc.protocol.plan_id_byte to a free byte, e.g. 12, to get one)",
-    "vw-ks24: no robot simulator projects (the device simulator speaks the sim telegram); the KRL executor stands in for the robots in `plan2cell simulate`"
+    "techpkg: job_number set to \"byte\" (PRG_NR is 8 bits)",
+    "techpkg: max_zones set to 16 (the tech package's robot interlocks)",
+    "techpkg: no PLAN_ID check (set plc.protocol.plan_id_byte to a free byte, e.g. 12, to get one)",
+    "techpkg: no robot simulator projects (the device simulator speaks the sim telegram); the KRL executor stands in for the robots in `plan2cell simulate`"
   ],
   "warnings": [
     "warning[krl] robot robot1: model unknown: software limits are not checked and the time estimate assumes the fastest axis speeds of the model table",

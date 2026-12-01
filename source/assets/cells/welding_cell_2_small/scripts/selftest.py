@@ -169,11 +169,11 @@ def main() -> int:
         _, cell_yaml = get("/env/cell.yaml")
         txt = cell_yaml.decode()
         check("cell.yaml maps both scene ids",
-              "kr240r2900__sticktool" in txt and "kr240r2900__sticktool_2" in txt)
+              "kr240r2900__WELDING_GUN" in txt and "kr240r2900__WELDING_GUN_2" in txt)
 
         # the only URDF the scene references (this cell has no fixture)
         urdfs = {
-            "robot": "robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf",
+            "robot": "robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf",
         }
         for label, rel in urdfs.items():
             code, body = get(f"/env/{rel}")

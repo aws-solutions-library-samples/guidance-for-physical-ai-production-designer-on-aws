@@ -21,8 +21,8 @@ REPO = ROUTER_DIR.parents[1]
 sys.path.insert(0, str(ROUTER_DIR))
 import reach_check as RC  # noqa: E402
 
-URDF = REPO / "crates/factoryos-backend/tests/fixtures/jam2/kr240r2900__sticktool/kr240r2900__sticktool.urdf"
-CATALOGUE_URDF = REPO / "assets/catalogue/urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf"
+URDF = REPO / "crates/factoryos-backend/tests/fixtures/jam2/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf"
+CATALOGUE_URDF = REPO / "assets/catalogue/urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf"
 TCP = {"tip_link": "like_kr240r2900_link_6", "offset": [-0.9092, 0.0056, 0.0005], "axis": [-1.0, 0.0, 0.0]}
 
 

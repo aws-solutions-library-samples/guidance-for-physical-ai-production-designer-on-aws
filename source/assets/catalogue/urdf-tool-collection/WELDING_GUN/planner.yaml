@@ -1,0 +1,15 @@
+# Planner collision model for WELDING_GUN, applied by Prepare Cell to every robot carrying this tool
+# (factoryos-backend planner_model.rs). From body_weld_1/2's hand-tuned model (2026-10-27):
+# plate 1 = the barrel line (chuck axis, x = -0.4906 in link_6), plate 2 = the housing.
+tool_collision:
+  mount_link: link_6
+  plates:
+    - {center: [-0.4906, 0, 0.015], rpy: [0, 1.5708, 0], size: [0.37, 0.0], grid: [5, 1]}
+    - {center: [-0.38, 0, 0.02], rpy: [1.5708, 0, 0], size: [0.18, 0.34], grid: [3, 4]}
+tool_orientation:
+  spin_free: true             # the gun may turn about its electrode axis
+  max_tilt_deg: 8             # and lean up to 8 deg off the weld normal: its wrist clears side panels
+  axis_tolerance_deg: 9       # (body_weld_3: at 4.5 deg the KR240 wrist sits 5-10 cm from the panel)
+collision:
+  tool_contact_radius: 0.05   # the tool may touch workpiece boxes this close to a weld
+tool_link_radius: 0.05        # obstacles.yaml: the radius body_weld_2/3 planned with

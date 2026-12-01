@@ -46,7 +46,7 @@ collision-checked trajectories for every robot, and the cell's control code.
 | `deploy/` | the host's setup: installing a release, its Python environments, the planner router (`deploy/planner-router/`), the systemd units, the agent's configuration (`deploy/kiro/`) |
 | `web/` | the web viewer's page and its zenoh-ts bundle |
 | `third_party/rerun/` | the Rerun release the viewer builds on (`PIN`) and the patches applied to it |
-| `assets/` | sample data: the reference cell `welding_cell_2_small` and the catalogue (a KUKA KR 240 R2900 robot, a stick welding tool, fixtures, products, scenes, a floor plan) |
+| `assets/` | sample data: the reference cell `welding_cell_2_small` and the catalogue (a KUKA KR 240 R2900 robot and a spot-welding gun, fixtures, products, scenes, a floor plan); the gun's meshes and the robot model are MIT-0 (`LICENSES/` next to them) |
 | `scripts/` | build scripts |
 | `docs/` | documentation |
 | `factoryos.config.json` | the backend's settings; empty paths resolve against this directory |

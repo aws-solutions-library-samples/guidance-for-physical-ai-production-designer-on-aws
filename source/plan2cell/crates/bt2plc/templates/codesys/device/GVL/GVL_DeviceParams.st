@@ -37,7 +37,7 @@ VAR_GLOBAL CONSTANT
     (* === Module Identification Numbers (from GSDML) === *)
     MODULE_IDENT_DAP    : DWORD       := DWORD#16#00000301;       (* DAP - Slot 0 *)
     MODULE_IDENT_FDIO64 : DWORD       := DWORD#16#0000008F;       (* PROFIsafe - Slot 1 *)
-    MODULE_IDENT_DIO256 : DWORD       := DWORD#16#00001000;       (* VASS telegram - Slot 2 *)
+    MODULE_IDENT_DIO256 : DWORD       := DWORD#16#00001000;       (* PLC telegram - Slot 2 *)
     SUBMODULE_IDENT     : DWORD       := DWORD#16#00000001;       (* Submodule ident (all slots) *)
 
     (* === PROFIsafe Parameters (Slot 1) === *)

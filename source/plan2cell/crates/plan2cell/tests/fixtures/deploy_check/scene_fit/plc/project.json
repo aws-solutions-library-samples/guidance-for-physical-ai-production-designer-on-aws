@@ -19,7 +19,7 @@
     {
       "id": "gsdml",
       "kind": "device_repository_install",
-      "file": "profinet-headplc-robot-simulation/codesys-project/kuka-vass-device-simulator/gsdml/GSDML-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030.xml",
+      "file": "profinet-headplc-robot-simulation/codesys-project/kuka-plc-device-simulator/gsdml/GSDML-V2.25-KUKA-Roboter-GmbH-VKR C4-Device-V1.0-20121030.xml",
       "needed_by": [
         "head_plc"
       ],
@@ -278,7 +278,7 @@
                       },
                       {
                         "slot": 2,
-                        "name": "VASS_DIO256_R1",
+                        "name": "PLC_DIO256_R1",
                         "module_id": "7",
                         "ident": "16#00001000",
                         "profisafe": false,
@@ -287,13 +287,13 @@
                             "param_id": 77824,
                             "channel": "Inputs",
                             "dir": "in",
-                            "variable": "Application.GVL_IO.aVassInputData_R1"
+                            "variable": "Application.GVL_IO.aPlcInputData_R1"
                           },
                           {
                             "param_id": 81920,
                             "channel": "Outputs",
                             "dir": "out",
-                            "variable": "Application.GVL_IO.aVassOutputData_R1"
+                            "variable": "Application.GVL_IO.aPlcOutputData_R1"
                           }
                         ]
                       }
@@ -448,7 +448,7 @@
                       },
                       {
                         "slot": 2,
-                        "name": "VASS_DIO256_R2",
+                        "name": "PLC_DIO256_R2",
                         "module_id": "7",
                         "ident": "16#00001000",
                         "profisafe": false,
@@ -457,13 +457,13 @@
                             "param_id": 77824,
                             "channel": "Inputs",
                             "dir": "in",
-                            "variable": "Application.GVL_IO.aVassInputData_R2"
+                            "variable": "Application.GVL_IO.aPlcInputData_R2"
                           },
                           {
                             "param_id": 81920,
                             "channel": "Outputs",
                             "dir": "out",
-                            "variable": "Application.GVL_IO.aVassOutputData_R2"
+                            "variable": "Application.GVL_IO.aPlcOutputData_R2"
                           }
                         ]
                       }
@@ -636,13 +636,13 @@
         },
         {
           "order": 11,
-          "name": "FB_VassRobot",
+          "name": "FB_PlcRobot",
           "kind": "pou",
           "pou_type": "function_block",
           "language": "ST",
           "parent": "Application",
-          "declaration": "codesys/head/POU/FB_VassRobot.st",
-          "implementation": "codesys/head/POU/FB_VassRobot_Body.st",
+          "declaration": "codesys/head/POU/FB_PlcRobot.st",
+          "implementation": "codesys/head/POU/FB_PlcRobot_Body.st",
           "origin": "template"
         },
         {
@@ -725,7 +725,7 @@
           "device": "kuka_robi1",
           "slot": 2,
           "module_id": "7",
-          "name": "VASS_DIO256_R1"
+          "name": "PLC_DIO256_R1"
         },
         {
           "op": "add_device",
@@ -748,7 +748,7 @@
           "device": "kuka_robi2",
           "slot": 2,
           "module_id": "7",
-          "name": "VASS_DIO256_R2"
+          "name": "PLC_DIO256_R2"
         },
         {
           "op": "ensure_libraries",
@@ -787,7 +787,7 @@
           "ST_Ticket",
           "GVL_Cell",
           "GVL_IO",
-          "FB_VassRobot",
+          "FB_PlcRobot",
           "FB_ZoneArbiter",
           "FB_Cell",
           "PLC_PRG"

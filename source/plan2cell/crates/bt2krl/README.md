@@ -21,7 +21,7 @@ Specification: [`TASK.md`](TASK.md). Internals: [`docs/design.md`](docs/design.m
 | M0 program.json additions in bt2plc | done |
 | M1 profile `sim`, motion `ptp`: CLI, config, IR, renderer, validator, round trip, goldens, proptests, INSTALL.md | done |
 | M2 co-simulation against the generated head PLC | done |
-| M3 profile `vw-ks24` + Part B (bt2plc head-PLC profile) | done |
+| M3 profile `techpkg` + Part B (bt2plc head-PLC profile) | done |
 | M4 timing estimates | done; `spline` motion refused as unverified (see below) |
 
 **Not verified on a controller.** No local tool can compile KRL; see "Verification" below.
@@ -40,7 +40,7 @@ cargo run -p bt2krl -- explain examples/welding_cell_2_small/plc/robots/robot1/p
 ```
 
 ```
-bt2krl generate <BT2PLC_OUT_DIR> -o <DIR> [-c bt2krl.toml] [--profile sim|vw-ks24]
+bt2krl generate <BT2PLC_OUT_DIR> -o <DIR> [-c bt2krl.toml] [--profile sim|techpkg]
        [--motion ptp|spline] [--robots ns,..] [--force] [--dry-run] [--strict]
 bt2krl check <DIR>
 bt2krl explain <program.json> [-c bt2krl.toml]
@@ -65,29 +65,29 @@ Per robot, under `<DIR>/<ns>/` (KRC path layout):
 Output rules: ASCII, CRLF without a final line break, 3-space indentation, identifiers <= 24
 characters, byte-for-byte deterministic, atomic writes, `--force` for a non-empty directory.
 
-## Profile `vw-ks24`
+## Profile `techpkg`
 
-The VW tech package on the robot keeps the Folge handshake, so the generated Folge only follows
-its template (`VW(#VW_AUE_INIT)`, P0 at 10 %, "Warte auf Folgenstart", the ops, `VW(#VW_AUE_END)`,
+The line's robot tech package on the robot keeps the Folge handshake, so the generated Folge only follows
+its template (`TP(#TP_AUE_INIT)`, P0 at 10 %, "Warte auf Folgenstart", the ops, `TP(#TP_AUE_END)`,
 `GOTO PENTER`) and drives the standard robot interlocks inline with the MAKRO20 semantics:
 request `A(80+n)`, wait for the PLC grant `E(80+n)`, wait for the partner release `E(40+n)`, drop
 the own release `A(40+n)` ("occupied"), clear the request; on leaving, set `A(40+n)` again. Every
-wait carries the VW operator escape, which cannot trigger in EXT mode. While an interlock is held
+wait carries the tech-package operator escape, which cannot trigger in EXT mode. While an interlock is held
 the partner release is part of the online driving condition `$CYCFLAG[254]`.
 
 Written per robot: `KRC/R1/Folgen/folge<prod>.src/.dat`, `KRC/R1/System/bt_config.dat` (what to
 add to `$config.dat`), `patches/` (ready-made `cell.src` CASE and `$config.dat` fragments),
-`INSTALL.md`, `bt2krl-manifest.json`. There is no home Folge, no `bt_cell` and no `bt_sps`: VW
-`cell.src` starts a Folge only once the robot reports PF0, so recovery stays manual.
+`INSTALL.md`, `bt2krl-manifest.json`. There is no home Folge, no `bt_cell` and no `bt_sps`: the tech
+package's `cell.src` starts a Folge only once the robot reports PF0, so recovery stays manual.
 
 Refused in this profile: the permit bit (the error names the edges it stands for), blind
-`MoveHome` ops, more zones than the 16 VW interlocks, and writing a reserved signal (A33-A40,
+`MoveHome` ops, more zones than the 16 tech-package interlocks, and writing a reserved signal (A33-A40,
 A57-A80, A225-A240, E249/E250 — the validator enforces it).
 
-The head PLC must be the one bt2plc generates with `protocol.profile = "vw-ks24"`. The cell's own
-VASS blocks arbitrate first-come-first-served and would not keep the behaviour tree's order.
-Because the VW scheme has no 4-phase handshake, the release level is held for
-`vw_ks24.release_dwell_ms` (default 100 ms) so the head can see it and drop its grant.
+The head PLC must be the one bt2plc generates with `protocol.profile = "techpkg"`. The cell's own
+PLC blocks arbitrate first-come-first-served and would not keep the behaviour tree's order.
+Because the tech-package scheme has no 4-phase handshake, the release level is held for
+`techpkg.release_dwell_ms` (default 100 ms) so the head can see it and drop its grant.
 
 ## Configuration
 
@@ -98,7 +98,7 @@ Because the VW scheme has no 4-phase handshake, the release level is held for
   robot with external axes) is refused until it is verified on KSS 8.2 that this leaves E1 alone.
 - `model` (default: program.json `robot.model`): soft-limit and axis-speed table. `unknown`
   disables the limit check with a warning and uses the fastest table speeds.
-- `controller`, `h_pos_deg`/`h_pos_tol_deg`, `tool_no`, `base_no`, `interlocks` (vw-ks24).
+- `controller`, `h_pos_deg`/`h_pos_tol_deg`, `tool_no`, `base_no`, `interlocks` (techpkg).
 
 The joint values are taken from program.json as they are: bt2plc applies the URDF -> KUKA mapping
 (identity by default, or a `[[robot]] joint_map` preset from `cell-data-replay/joint_map.yaml`).
@@ -141,10 +141,10 @@ within 10 % of the plan (worst case 7.6 %).
   the generated KRL (job handshake, step, REQUEST/GRANT, joint angles on the wire). Checked in
   profile `sim`: the welding sample over 2 cycles, the single-robot sample, permit overflow, and
   an injected robot fault with recovery; plus that a wrong PLAN_ID never runs and that the motion
-  check catches a bypassed grant. In profile `vw-ks24`: the welding sample over 2 cycles, the
+  check catches a bypassed grant. In profile `techpkg`: the welding sample over 2 cycles, the
   single-robot sample, and that a robot fault ends in manual homing.
-- **Fast frame tests** (`tests/vw_exec_dbg.rs`, no PLC): the `vw-ks24` signal map on the wire, a
-  full VW job handshake, the online driving condition, and both robots of the welding sample
+- **Fast frame tests** (`tests/techpkg_exec_dbg.rs`, no PLC): the `techpkg` signal map on the wire, a
+  full tech-package job handshake, the online driving condition, and both robots of the welding sample
   against a Rust twin of the head's interlock arbitration (mutual exclusion and the
   step-vs-grant handshake). These run in milliseconds and found the release-dwell bug.
 - Tests: `cargo test` (unit, generation, CLI, goldens, proptests on random bt2plc programs),
@@ -153,5 +153,5 @@ within 10 % of the plan (worst case 7.6 %).
 
 Not verified (needs a KSS 8.x controller): that the files compile; the joint mapping; the abort
 path (`INTERRUPT ... WHEN BT_ABRT`, BRAKE, RESUME) after an interpreter stop; the Automatic
-External mapping; `BAS(#VEL_PTP)` timing against the plan; for `vw-ks24`, the VW routines called
+External mapping; `BAS(#VEL_PTP)` timing against the plan; for `techpkg`, the tech-package routines called
 from plain KRL. The checklist is in [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md#6-before-the-first-automatic-run).

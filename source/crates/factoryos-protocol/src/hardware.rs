@@ -536,16 +536,16 @@ pub const RESERVED_DEVICE_NAMES: &[&str] = &[
     // the device tree, tasks, libraries and generated GVLs/modules of the generated projects
     "Device", "Application", "Ethernet", "PN_Controller", "Library_Manager",
     "Task_Configuration", "MainTask", "Profinet_CommunicationTask", "Profinet_IOTask",
-    "GVL_Cell", "GVL_Program", "SafeIO_FDIO64", "VASS_DIO256", "Standard", "IoStandard",
+    "GVL_Cell", "GVL_Program", "SafeIO_FDIO64", "PLC_DIO256", "Standard", "IoStandard",
     "IoDrvEthernet", "IoDrvProfinet", "IoDrvProfinetDevice", "ProfinetCommon", "CommFB",
     // the ST templates' objects (templates/codesys/{head,device})
     "E_PlayerState", "E_ProgramState", "E_RobotMode", "ST_OpDef", "ST_PROFIsafe_Trailer",
-    "ST_SafeInput", "ST_SafeOutput", "ST_VASS_ControlWord", "ST_VASS_InputTelegram",
-    "ST_VASS_OutputTelegram", "ST_VASS_StatusWord", "ST_Waypoint", "GVL_DeviceParams",
+    "ST_SafeInput", "ST_SafeOutput", "ST_PLC_ControlWord", "ST_PLC_InputTelegram",
+    "ST_PLC_OutputTelegram", "ST_PLC_StatusWord", "ST_Waypoint", "GVL_DeviceParams",
     "GVL_IO", "FB_JointAngleEncoder", "FB_PROFIsafe_Simulator", "FB_ProgramPlayer",
-    "FB_VASS_DeviceSimulator", "PLC_PRG", "E_CellError", "E_CellState", "E_GrantPolicy",
+    "FB_PLC_DeviceSimulator", "PLC_PRG", "E_CellError", "E_CellState", "E_GrantPolicy",
     "E_RobotState", "ST_OpInfo", "ST_RobotIn", "ST_RobotOut", "ST_Ticket", "FB_Cell",
-    "FB_VassRobot", "FB_ZoneArbiter",
+    "FB_PlcRobot", "FB_ZoneArbiter",
     // IEC 61131-3 / CODESYS keywords
     "ABSTRACT", "ACTION", "END_ACTION", "AND", "AND_THEN", "ARRAY", "AT", "BY", "CASE",
     "END_CASE", "CONFIGURATION", "END_CONFIGURATION", "CONSTANT", "CONTINUE", "DO", "ELSE",
@@ -575,7 +575,7 @@ pub const RESERVED_DEVICE_NAMES: &[&str] = &[
 ];
 
 /// Prefixes of the per-robot module names (`bt2plc::hardware::RESERVED_DEVICE_NAME_PREFIXES`).
-pub const RESERVED_DEVICE_NAME_PREFIXES: &[&str] = &["SafeIO_FDIO64_", "VASS_DIO256_"];
+pub const RESERVED_DEVICE_NAME_PREFIXES: &[&str] = &["SafeIO_FDIO64_", "PLC_DIO256_"];
 
 /// Why `name` is not a valid robot device name, or `None` (plan2cell's rules): an IEC identifier
 /// (a letter, then letters, digits and `_`, at most 64 characters) without `__`, not ending in
@@ -659,7 +659,7 @@ mod tests {
             assert!(station_name_problem(bad).is_some(), "{bad}");
         }
         assert_eq!(device_name_problem("kuka_robi1"), None);
-        for bad in ["", "1kuka", "kuka-robi", "a b", "PLC_PRG", "pn_controller", "IF", "TON", "VASS_DIO256_R1", "a__b", "x_"] {
+        for bad in ["", "1kuka", "kuka-robi", "a b", "PLC_PRG", "pn_controller", "IF", "TON", "PLC_DIO256_R1", "a__b", "x_"] {
             assert!(device_name_problem(bad).is_some(), "{bad}");
         }
     }

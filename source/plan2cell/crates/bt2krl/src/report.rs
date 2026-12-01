@@ -7,7 +7,7 @@ use crate::krl::fnv1a64;
 use crate::lower::{Lowered, OpEstimate};
 use crate::render::{Ctx, GENERATOR};
 use crate::validate::CheckCtx;
-use crate::vw;
+use crate::techpkg;
 
 pub const MANIFEST_SCHEMA: &str = "bt2krl/manifest@1";
 pub const MANIFEST_FILE: &str = "bt2krl-manifest.json";
@@ -161,13 +161,13 @@ pub fn install_md(ctx: &Ctx, l: &Lowered, files: &[(String, String)]) -> String 
     w(&mut o, "refuses to start (error 16#0103).");
     w(&mut o, "");
     if ctx.profile == Profile::Sim {
-        w(&mut o, "## Never install this on a VW KS24 robot");
+        w(&mut o, "## Never install this on a production robot of the line");
         w(&mut o, "");
         w(
             &mut o,
-            "Profile `sim` uses the bt2plc simulator telegram. On the VW KS24 robots every one of its fields",
+            "Profile `sim` uses the bt2plc simulator telegram. On the line's production robots every one of its fields",
         );
-        w(&mut o, "collides with signals the VW programs already use:");
+        w(&mut o, "collides with signals the tech-package programs already use:");
         w(
             &mut o,
             "- step `$OUT[33..48]`: Fertigmeldung (A33-36), Typinfo (A37-39), `$COLL_ALARM` (A40), interlocks A41-48;",
@@ -178,7 +178,7 @@ pub fn install_md(ctx: &Ctx, l: &Lowered, files: &[(String, String)]) -> String 
         );
         w(
             &mut o,
-            "- REQUEST `$OUT[225..256]`: `VW_FEH_BIN_A` (A225-232), `Fzg_Typ_SPS` (A233-240);",
+            "- REQUEST `$OUT[225..256]`: `TP_FEH_BIN_A` (A225-232), `Fzg_Typ_SPS` (A233-240);",
         );
         w(
             &mut o,
@@ -191,11 +191,11 @@ pub fn install_md(ctx: &Ctx, l: &Lowered, files: &[(String, String)]) -> String 
         w(&mut o, "");
         w(
             &mut o,
-            "Use profile `vw-ks24` for those robots. Targets of `sim`: a plain KSS 8.x controller (OfficeLite, a",
+            "Use profile `techpkg` for those robots. Targets of `sim`: a plain KSS 8.x controller (OfficeLite, a",
         );
         w(
             &mut o,
-            "test robot without the VW package) and the bt2plc co-simulation.",
+            "test robot without the tech package) and the bt2plc co-simulation.",
         );
         w(&mut o, "");
     }
@@ -262,10 +262,10 @@ pub fn install_md(ctx: &Ctx, l: &Lowered, files: &[(String, String)]) -> String 
                 "3. Select `KRC/R1/Program/bt_cell.src` as the program that Automatic External starts.",
             );
         }
-        Profile::VwKs24 => {
+        Profile::TechPkg => {
             w(
                 &mut o,
-                "The VW tech package provides everything else. Two files that already exist must be edited:",
+                "The line's robot tech package provides everything else. Two files that already exist must be edited:",
             );
             w(
                 &mut o,
@@ -279,7 +279,7 @@ pub fn install_md(ctx: &Ctx, l: &Lowered, files: &[(String, String)]) -> String 
                 &mut o,
                 "2. `KRC/R1/System/$config.dat`: paste the fold from `bt_config.dat` into `USER GLOBALS`.",
             );
-            if ctx.cfg.vw_ks24.emit_patches {
+            if ctx.cfg.techpkg.emit_patches {
                 w(
                     &mut o,
                     "   `patches/` holds both edits as ready-made fragments. They are fragments, not",
@@ -290,14 +290,14 @@ pub fn install_md(ctx: &Ctx, l: &Lowered, files: &[(String, String)]) -> String 
                 );
                 w(
                     &mut o,
-                    "   VW content that bt2krl does not know, so never copy them over the originals.",
+                    "   tech-package content that bt2krl does not know, so never copy them over the originals.",
                 );
             }
             w(&mut o, "");
             w(
                 &mut o,
                 &format!(
-                    "Nothing is added to `sps.sub`, and there is no home Folge: VW `cell.src` starts a Folge \
+                    "Nothing is added to `sps.sub`, and there is no home Folge: the tech package's `cell.src` starts a Folge \
                      only once `$IN_HOME` is set, so recovery from \"not at home\" stays manual (the operator \
                      jogs the robot home, or runs the cell's own Folge {}).",
                     ctx.p.folgen.home
@@ -306,8 +306,8 @@ pub fn install_md(ctx: &Ctx, l: &Lowered, files: &[(String, String)]) -> String 
         }
     }
     w(&mut o, "");
-    if ctx.profile == Profile::VwKs24 {
-        vw_sections(ctx, &mut o);
+    if ctx.profile == Profile::TechPkg {
+        techpkg_sections(ctx, &mut o);
     }
     if ctx.profile == Profile::Sim {
         w(
@@ -619,18 +619,18 @@ pub fn install_md(ctx: &Ctx, l: &Lowered, files: &[(String, String)]) -> String 
     o
 }
 
-/// The `vw-ks24` sections of INSTALL.md: interlock table, signals, reserved signals.
-fn vw_sections(ctx: &Ctx, o: &mut String) {
+/// The `techpkg` sections of INSTALL.md: interlock table, signals, reserved signals.
+fn techpkg_sections(ctx: &Ctx, o: &mut String) {
     let w = |o: &mut String, line: &str| {
         o.push_str(line);
         o.push('\n');
     };
-    let v = &ctx.cfg.vw_ks24;
-    w(o, "## Interlocks (VW standard A41-56 / A81-96)");
+    let v = &ctx.cfg.techpkg;
+    w(o, "## Interlocks (automation standard A41-56 / A81-96)");
     w(o, "");
     w(
         o,
-        "Each zone of the plan becomes one VW robot interlock. The partner robot must use the **same**",
+        "Each zone of the plan becomes one tech-package robot interlock. The partner robot must use the **same**",
     );
     w(
         o,
@@ -649,10 +649,10 @@ fn vw_sections(ctx: &Ctx, o: &mut String) {
                 o,
                 &format!(
                     "| {z} | V{n} | `$OUT[{}]` | `$OUT[{}]` | `$IN[{}]` | `$IN[{}]` |",
-                    vw::release_out(*n),
-                    vw::request_out(*n),
-                    vw::grant_in(*n),
-                    vw::partner_in(*n)
+                    techpkg::release_out(*n),
+                    techpkg::request_out(*n),
+                    techpkg::grant_in(*n),
+                    techpkg::partner_in(*n)
                 ),
             );
         }
@@ -668,28 +668,28 @@ fn vw_sections(ctx: &Ctx, o: &mut String) {
     );
     w(
         o,
-        "VW operator escape `OR (NOT $LOOP_CONT AND ($MODE_OP<>#EX))`, which cannot trigger in EXT mode,",
+        "tech-package operator escape `OR (NOT $LOOP_CONT AND ($MODE_OP<>#EX))`, which cannot trigger in EXT mode,",
     );
     w(
         o,
         "so automatic operation never leaves a wait without its grant. Leaving sets `A(40+n)` again;",
     );
-    w(o, "the VW scheme has no 4-phase handshake.");
+    w(o, "the tech-package scheme has no 4-phase handshake.");
     w(o, "");
     if v.online_stop {
         w(
             o,
             &format!(
                 "While an interlock is held, the partner release is part of the online driving condition \
-                 `$CYCFLAG[{}]` that INTERRUPT {} watches (`VW(#FB_STOP)`), so the robot stops on the path \
+                 `$CYCFLAG[{}]` that INTERRUPT {} watches (`TP(#FB_STOP)`), so the robot stops on the path \
                  if the partner withdraws its release.",
-                vw::FB_CYCFLAG,
-                vw::FB_INTERRUPT
+                techpkg::FB_CYCFLAG,
+                techpkg::FB_INTERRUPT
             ),
         );
         w(o, "");
     }
-    let (base, name) = vw::step_signal(v);
+    let (base, name) = techpkg::step_signal(v);
     w(o, "## Other signals");
     w(o, "");
     w(
@@ -697,9 +697,9 @@ fn vw_sections(ctx: &Ctx, o: &mut String) {
         &format!(
             "- Op index: `{name}` = `$OUT[{base}..{}]`{}.",
             base + 15,
-            if base == vw::STEP_OUT_VW {
-                " (declared by bt_config.dat on the outputs of the VW `P_PktNr_SPS`, which is local \
-                 to `vw_usr_r` and so cannot be written from a Folge)"
+            if base == techpkg::STEP_OUT_TECHPKG {
+                " (declared by bt_config.dat on the outputs of the tech package's `P_PktNr_SPS`, which is local \
+                 to `techpkg_usr_r` and so cannot be written from a Folge)"
             } else {
                 " (declared by bt_config.dat)"
             }
@@ -709,12 +709,12 @@ fn vw_sections(ctx: &Ctx, o: &mut String) {
         o,
         &format!(
             "- Home: `$OUT[{}]` (PF0) is set at P0 and cleared at the cycle start.",
-            vw::PF0_OUT
+            techpkg::PF0_OUT
         ),
     );
     w(
         o,
-        "- Folge selection, start, echo and end stay with the VW package: `PRG_NR` `$IN[1..8]`,",
+        "- Folge selection, start, echo and end stay with the tech package: `PRG_NR` `$IN[1..8]`,",
     );
     w(
         o,
@@ -727,7 +727,7 @@ fn vw_sections(ctx: &Ctx, o: &mut String) {
         );
         w(
             o,
-            "  releases A57-A80**), as every VW sample Folge does. Set `makro0 = false` if your cell must",
+            "  releases A57-A80**), as every sample Folge of the tech package does. Set `makro0 = false` if your cell must",
         );
         w(o, "  not reset the tool releases at the home point.");
     }
@@ -751,8 +751,8 @@ fn vw_sections(ctx: &Ctx, o: &mut String) {
             o,
             &format!(
                 "- No technology call is emitted: ops of type `{}` only wait their hold time. Set \
-                 `vw_ks24.weld_call` to emit one (e.g. `SEL_RES=SELECT(#MAKRO,580,TRUE,,,,,FALSE)` or an \
-                 EZSP `VW_USER` call).",
+                 `techpkg.weld_call` to emit one (e.g. `SEL_RES=SELECT(#MAKRO,580,TRUE,,,,,FALSE)` or an \
+                 EZSP `TP_USER` call).",
                 v.weld_op_type
             ),
         );
@@ -769,7 +769,7 @@ fn vw_sections(ctx: &Ctx, o: &mut String) {
     if v.plan_id_byte == 0 {
         w(
             o,
-            "**No PLAN_ID check.** The VW standard has no signal for it, so nothing stops a Folge",
+            "**No PLAN_ID check.** The line's automation standard has no signal for it, so nothing stops a Folge",
         );
         w(
             o,
@@ -777,7 +777,7 @@ fn vw_sections(ctx: &Ctx, o: &mut String) {
         );
         w(
             o,
-            "numbering and the op order could then disagree silently. Set `vw_ks24.plan_id_byte` to a free",
+            "numbering and the op order could then disagree silently. Set `techpkg.plan_id_byte` to a free",
         );
         w(
             o,

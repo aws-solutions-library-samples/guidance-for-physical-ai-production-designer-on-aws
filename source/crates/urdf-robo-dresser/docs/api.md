@@ -211,7 +211,7 @@ curl -s http://localhost:3030/api/v1/catalogue | jq .
     {"name": "kr240r2900", "flange_link": "like_kr240r2900_link_6", "joint_count": 7, "link_count": 8, "status": {"kind": "valid"}}
   ],
   "tools": [
-    {"name": "sticktool", "visual_count": 5, "status": {"kind": "valid"}}
+    {"name": "WELDING_GUN", "visual_count": 5, "status": {"kind": "valid"}}
   ]
 }
 ```
@@ -233,7 +233,7 @@ curl -s -X POST http://localhost:3030/api/v1/dress \
     -H "Content-Type: application/json" \
     -d '{
         "robot_id": "kr240r2900",
-        "tool_id":  "sticktool",
+        "tool_id":  "WELDING_GUN",
         "hull": "medium"
     }' | jq .
 ```
@@ -243,7 +243,7 @@ Response shape:
 ```json
 {
   "ok": true,
-  "dressed_urdf_rel": "urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf",
+  "dressed_urdf_rel": "urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf",
   "diagnostics": []
 }
 ```
@@ -251,7 +251,7 @@ Response shape:
 `diagnostics` lists the non-blocking warnings of both inputs, each
 `{severity, code, message, location?}` as in [Validate](#validate). The
 URDF itself is on disk, not in the response:
-`GET /assets/urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf`
+`GET /assets/urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf`
 serves it. The orientation auto-orient picked isn't returned either;
 the server logs it at `info` level.
 
@@ -565,10 +565,10 @@ workflow, from the workspace root:
 # 1. Boot the dresser server on the catalogue
 urdf-robo-dresser serve --catalogue assets/catalogue
 
-# 2. Dress a pair: writes assets/catalogue/urdf-dressed-robots/kr240r2900__sticktool/
+# 2. Dress a pair: writes assets/catalogue/urdf-dressed-robots/kr240r2900__WELDING_GUN/
 curl -s -X POST http://localhost:3030/api/v1/dress \
     -H "Content-Type: application/json" \
-    -d '{"robot_id": "kr240r2900", "tool_id": "sticktool"}' | jq -r .dressed_urdf_rel
+    -d '{"robot_id": "kr240r2900", "tool_id": "WELDING_GUN"}' | jq -r .dressed_urdf_rel
 #    or every pair: POST /api/v1/batch, poll, download the zip, then
 #    unzip -o all-dressed.zip -d assets/catalogue/urdf-dressed-robots/
 
@@ -577,7 +577,7 @@ curl -s -X POST http://localhost:3030/api/v1/dress \
 robo-fitting-room serve --asset-root assets/catalogue
 
 # 4. Author a manifest in robo-fitting-room's editor referencing
-#    ../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf
+#    ../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
 # 5. Compose a USDA scene → Isaac Sim
 ```
 

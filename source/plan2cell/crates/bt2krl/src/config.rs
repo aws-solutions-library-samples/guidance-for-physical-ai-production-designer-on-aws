@@ -16,15 +16,17 @@ use crate::error::{Error, Result};
 pub enum Profile {
     /// bt2plc device-simulator telegram (generated head PLC, docker simulation, OfficeLite).
     Sim,
-    /// VW KS24 robots (KSS V8.2, TPVW 8.1.8): cell.src, AUE handshake, A41-56/A81-96 interlocks.
-    VwKs24,
+    /// the line's production robots (KSS V8.2, tech package 8.1.8): cell.src, AUE handshake, A41-56/A81-96 interlocks.
+    #[serde(rename = "techpkg")]
+    #[value(name = "techpkg")]
+    TechPkg,
 }
 
 impl Profile {
     pub fn name(self) -> &'static str {
         match self {
             Profile::Sim => "sim",
-            Profile::VwKs24 => "vw-ks24",
+            Profile::TechPkg => "techpkg",
         }
     }
 }
@@ -73,7 +75,7 @@ pub struct Config {
     pub output: OutputCfg,
     pub motion: MotionCfg,
     pub sim: SimCfg,
-    pub vw_ks24: VwKs24Cfg,
+    pub techpkg: TechPkgCfg,
     #[serde(rename = "robot")]
     pub robots: Vec<RobotCfg>,
 }
@@ -122,34 +124,34 @@ pub struct SimCfg {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub struct VwKs24Cfg {
+pub struct TechPkgCfg {
     pub max_interlocks: u8,
-    /// Op index -> `BT_PKTNR` (`$OUT[97..112]` = the outputs of the VW `P_PktNr_SPS`).
+    /// Op index -> `BT_PKTNR` (`$OUT[97..112]` = the outputs of the tech package's `P_PktNr_SPS`).
     pub step_signal: String,
     /// Add the partner releases E(40+n) to the online driving condition while inside.
     pub online_stop: bool,
     /// Hold the interlock release A(40+n) at least this long before the next op requests an
-    /// interlock again. The VW scheme has no 4-phase handshake, so this is what lets the head
+    /// interlock again. The tech-package scheme has no 4-phase handshake, so this is what lets the head
     /// PLC see the release and drop its grant: it must exceed one PROFINET cycle (8 ms on the
     /// sample robots) plus one head scan, with margin.
     pub release_dwell_ms: u64,
     /// Enter an interlock with `SEL_RES=SELECT(#MAKRO,20,...)` instead of the inline MAKRO20
     /// semantics (depends on the cell's macro numbering).
     pub use_makro20: bool,
-    /// Call `SPSMAKRO0` ("RUECKSETZEN_EA") at the home point P0, as every VW sample Folge
+    /// Call `SPSMAKRO0` ("RUECKSETZEN_EA") at the home point P0, as every sample Folge of the tech package
     /// does. It resets A33-A96, which includes the tool releases A57-80.
     pub makro0: bool,
     /// Call `SPSMAKRO50` ("Ini Merker", cyclic flags of the driving conditions) at the cycle
-    /// start point, as every VW sample Folge does.
+    /// start point, as every sample Folge of the tech package does.
     pub makro50: bool,
-    /// Gesamtfertigmeldung `SPSMAKRO<n>` at the last point before home (0 = none; VW uses 15).
+    /// Gesamtfertigmeldung `SPSMAKRO<n>` at the last point before home (0 = none; the tech package uses 15).
     pub makro15: u16,
     /// Technology call emitted during the hold of ops with this `operation_type`
     /// (e.g. `weld_call = "SEL_RES=SELECT(#MAKRO,580,TRUE,,,,,FALSE)"`).
     pub weld_call: String,
     /// `operation_type` the weld call applies to.
     pub weld_op_type: String,
-    /// Write PLAN_ID into this PLC -> robot byte and check it (0 = no check; VW has no
+    /// Write PLAN_ID into this PLC -> robot byte and check it (0 = no check; the tech package has no
     /// standard signal for it). Valid start bytes (two free bytes): 12, 13, 28, 29.
     pub plan_id_byte: u8,
     /// Also write patched copies of `cell.src` and `$config.dat` (marked optional in INSTALL.md).
@@ -174,7 +176,7 @@ pub struct RobotCfg {
     pub tool_no: u16,
     /// `BAS(#BASE,n)`; 0 = keep the current base.
     pub base_no: u16,
-    /// vw-ks24 only: zone name -> VW interlock index n (1..16).
+    /// techpkg only: zone name -> tech-package interlock index n (1..16).
     pub interlocks: BTreeMap<String, u8>,
 }
 
@@ -213,7 +215,7 @@ impl Default for SimCfg {
     }
 }
 
-impl Default for VwKs24Cfg {
+impl Default for TechPkgCfg {
     fn default() -> Self {
         Self {
             max_interlocks: 16,
@@ -250,10 +252,10 @@ impl Default for RobotCfg {
 }
 
 /// Start bytes for PLAN_ID (16 bits: the byte and the next). PLC -> robot bytes 12, 13, 14, 17,
-/// 19, 23, 28, 29, 30 are unused by the VW KS24 standard on all 8 sample robots
+/// 19, 23, 28, 29, 30 are unused by the line's automation standard on all 8 sample robots
 /// (`samples-config.md`; byte 31 carries E249/E250); only these start a pair of free bytes.
-/// Same list as `bt2plc::config::vw_ks24::FREE_IN_BYTES`.
-pub const VW_FREE_IN_BYTES: [u8; 4] = [12, 13, 28, 29];
+/// Same list as bt2plc's `config::techpkg::FREE_IN_BYTES`.
+pub const TECHPKG_FREE_IN_BYTES: [u8; 4] = [12, 13, 28, 29];
 
 /// Free user interrupt priorities on KSS 8 (3 and 40..80 are reserved by the system).
 fn free_interrupt(n: u8) -> bool {
@@ -287,7 +289,7 @@ impl Config {
              # h_pos_tol_deg = 2.0\n\
              # tool_no = 0                  # 0 = keep\n\
              # base_no = 0                  # 0 = keep\n\
-             # interlocks = { IL01 = 1, IL02 = 11 }   # vw-ks24 only: zone -> VW interlock index 1..16\n\n",
+             # interlocks = { IL01 = 1, IL02 = 11 }   # techpkg only: zone -> tech-package interlock index 1..16\n\n",
         );
         s.push_str(&toml::to_string_pretty(&Config::default()).expect("default config serialises"));
         s
@@ -328,9 +330,9 @@ impl Config {
         if s.reset_timer == 0 || s.reset_timer > 64 {
             return bad("sim.reset_timer must be 1..=64".into());
         }
-        let v = &self.vw_ks24;
+        let v = &self.techpkg;
         if v.max_interlocks == 0 || v.max_interlocks > 16 {
-            return bad("vw_ks24.max_interlocks must be 1..=16".into());
+            return bad("techpkg.max_interlocks must be 1..=16".into());
         }
         if !v.step_signal.is_empty() {
             let p: Vec<&str> = v.step_signal.split(':').collect();
@@ -340,30 +342,30 @@ impl Config {
                 && p[2] == "16";
             if !ok {
                 return bad(format!(
-                    "vw_ks24.step_signal {:?} must be \"out:<first $OUT>:16\"",
+                    "techpkg.step_signal {:?} must be \"out:<first $OUT>:16\"",
                     v.step_signal
                 ));
             }
         }
         if !v.weld_call.is_empty() && !v.weld_call.is_ascii() {
-            return bad("vw_ks24.weld_call must be ASCII".into());
+            return bad("techpkg.weld_call must be ASCII".into());
         }
         if v.weld_call.contains('\n') || v.weld_call.contains('\r') {
-            return bad("vw_ks24.weld_call must be a single line".into());
+            return bad("techpkg.weld_call must be a single line".into());
         }
         if v.makro15 > 999 {
-            return bad("vw_ks24.makro15 must be 0..=999".into());
+            return bad("techpkg.makro15 must be 0..=999".into());
         }
         if v.release_dwell_ms < 20 || v.release_dwell_ms > 5000 {
             return bad(
-                "vw_ks24.release_dwell_ms must be 20..=5000 (one PROFINET cycle plus one head                  scan, with margin)"
+                "techpkg.release_dwell_ms must be 20..=5000 (one PROFINET cycle plus one head                  scan, with margin)"
                     .into(),
             );
         }
-        if v.plan_id_byte != 0 && !VW_FREE_IN_BYTES.contains(&v.plan_id_byte) {
+        if v.plan_id_byte != 0 && !TECHPKG_FREE_IN_BYTES.contains(&v.plan_id_byte) {
             return bad(format!(
-                "vw_ks24.plan_id_byte {} is used by the VW standard; free PLC -> robot bytes: {:?}",
-                v.plan_id_byte, VW_FREE_IN_BYTES
+                "techpkg.plan_id_byte {} is used by the line's automation standard; free PLC -> robot bytes: {:?}",
+                v.plan_id_byte, TECHPKG_FREE_IN_BYTES
             ));
         }
         let mut seen = std::collections::BTreeSet::new();

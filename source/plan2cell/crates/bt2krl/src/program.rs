@@ -119,7 +119,7 @@ impl Protocol {
 pub struct ZoneRef {
     pub name: String,
     pub bit: u8,
-    /// Profile `vw-ks24`: the VW interlock index of this zone for this robot (1..16).
+    /// Profile `techpkg`: the tech-package interlock index of this zone for this robot (1..16).
     #[serde(default)]
     pub interlock: Option<u8>,
 }

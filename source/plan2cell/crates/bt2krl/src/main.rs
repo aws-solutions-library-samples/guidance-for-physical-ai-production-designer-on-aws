@@ -97,7 +97,7 @@ fn run(cli: Cli) -> Result<()> {
             for r in &g.robots {
                 let home = match &r.lowered.home {
                     Some(h) => format!("Folge {} home", h.number),
-                    None => "no home Folge (vw-ks24: cell.src homes the robot)".into(),
+                    None => "no home Folge (techpkg: cell.src homes the robot)".into(),
                 };
                 println!(
                     "{}: Folge {} ({} ops, {} points), {home}, profile {}, model {}",

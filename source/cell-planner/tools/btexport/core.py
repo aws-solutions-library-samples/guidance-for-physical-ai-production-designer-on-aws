@@ -831,16 +831,16 @@ def export(src, *, profile: str = "umarell", tree_id: Optional[str] = None, out=
            accel=None, retime_hz: float = 100.0, weld_source_cap: bool = False,
            weld_afrac: Optional[float] = None, limits_gate: bool = True,
            allow_partial: bool = False, compare_source: bool = True, keep_work: bool = False,
-           vass: str = "off", vass_nodes: bool = False, vass_required: bool = False,
-           vass_cfg: Optional[dict] = None) -> tuple[dict, dict]:
+           plc_interlock: str = "off", plc_nodes: bool = False, plc_required: bool = False,
+           interlock_cfg: Optional[dict] = None) -> tuple[dict, dict]:
     """Export ``src`` -> (plan envelope, report); the arguments of ``_export_impl`` (its docstring has the rules).
 
-    ``vass`` (round 3, docs/r3_vass.md §4): "off" (default: the plan exactly as before) | "plan" | "fifo" |
-    "priority": after the export, ``vass.integrate.annotate_plan`` derives the VASS interlock zone table of the
+    ``plc_interlock`` (round 3, docs/r3_plc.md §4): "off" (default: the plan exactly as before) | "plan" | "fifo" |
+    "priority": after the export, ``plc_interlock.integrate.annotate_plan`` derives the PLC interlock zone table of the
     exported plan on the source's geometry (trajgen scene, or scenes/<cell> for umarell cells) and annotates every
-    leg with the ``interlocks`` port + ``metadata.vass`` (+ RequestInterlock / ReleaseInterlock nodes with
-    ``vass_nodes``); the motion and its timing are unchanged, today's executors ignore the port. The report gets
-    ``vass`` (zones, derivation time, the interlocked nominal run); a derivation error fails ``export_pass`` and the
+    leg with the ``interlocks`` port + ``metadata.plc_interlock`` (+ RequestInterlock / ReleaseInterlock nodes with
+    ``plc_nodes``); the motion and its timing are unchanged, today's executors ignore the port. The report gets
+    ``plc_interlock`` (zones, derivation time, the interlocked nominal run); a derivation error fails ``export_pass`` and the
     plan is written without interlocks. The table is also written next to ``out`` (<stem>.zones.json).
 
     ``work``: the retime backend's work dir (tools.retime's input, output and cache). Default (round 2,
@@ -853,9 +853,9 @@ def export(src, *, profile: str = "umarell", tree_id: Optional[str] = None, out=
     auto = None
     if work is None and be == "retime":
         auto = work = unique_work_dir(tid)
-    if vass not in ("off", "plan", "fifo", "priority"):
-        raise ValueError(f"vass {vass!r}")
-    w_out, w_xml = (None, None) if vass != "off" else (out, xml)
+    if plc_interlock not in ("off", "plan", "fifo", "priority"):
+        raise ValueError(f"plc_interlock {plc_interlock!r}")
+    w_out, w_xml = (None, None) if plc_interlock != "off" else (out, xml)
     try:
         plan, rep = _export_impl(src, profile=profile, tree_id=tid, out=w_out, xml=w_xml, acc_frac_umarell=acc_frac_umarell,
                                  acc_frac_full=acc_frac_full, weld_vfrac=weld_vfrac, weld_radius=weld_radius,
@@ -872,17 +872,17 @@ def export(src, *, profile: str = "umarell", tree_id: Optional[str] = None, out=
                                                             "removed": not keep_work}
         if not keep_work and isinstance(rep.get("source"), dict) and rep["source"].get("retimed_timeline"):
             rep["source"]["retimed_timeline_removed"] = True
-    if vass != "off":
-        plan, rep = _vass_annotate(src, plan, rep, vass, out=out, xml=xml, nodes=vass_nodes, required=vass_required,
-                                   cfg=vass_cfg)
+    if plc_interlock != "off":
+        plan, rep = _plc_annotate(src, plan, rep, plc_interlock, out=out, xml=xml, nodes=plc_nodes, required=plc_required,
+                                   cfg=interlock_cfg)
     return plan, rep
 
 
-def _vass_failed_marker(plan: dict, mode: str, info: dict) -> dict:
+def _plc_failed_marker(plan: dict, mode: str, info: dict) -> dict:
     """Round 4 (verification): a plan whose interlock derivation failed is written without interlocks, but no longer
-    looks deployable: ``metadata.vass`` = {"status": "derivation_failed", "interlocked": false, "deployable": false,
-    code, mode} (no ``table``: ``vass.zones.table_of`` gives None, and ``plan_sha256`` / ``strip_vass`` ignore it as
-    every VASS addition). A multi-robot plan without a table may only run clock-timed, where a lag can collide
+    looks deployable: ``metadata.plc_interlock`` = {"status": "derivation_failed", "interlocked": false, "deployable": false,
+    code, mode} (no ``table``: ``plc_interlock.zones.table_of`` gives None, and ``plan_sha256`` / ``strip_plc`` ignore it as
+    every interlock addition). A multi-robot plan without a table may only run clock-timed, where a lag can collide
     (DECISIONS #6)."""
     import copy
     p = copy.copy(plan)
@@ -891,17 +891,17 @@ def _vass_failed_marker(plan: dict, mode: str, info: dict) -> dict:
     else:
         t = p
     md = t["metadata"] = dict(t.get("metadata") or {})
-    md["vass"] = {"status": "derivation_failed", "mode": mode, "code": info.get("code"), "interlocked": False,
+    md["plc_interlock"] = {"status": "derivation_failed", "mode": mode, "code": info.get("code"), "interlocked": False,
                   "deployable": False,
                   "note": "no interlock zone table: not for interlocked deployment (a clock-timed run may collide "
                           "under lag)", "error": str(info.get("error") or info.get("problems") or "")[:300]}
     return p
 
 
-def _vass_annotate(src, plan, rep, mode, *, out=None, xml=None, nodes=False, required=False, cfg=None):
-    """VASS interlocks on an exported plan (round 3): derive + annotate, then write ``out`` / ``xml`` as
+def _plc_annotate(src, plan, rep, mode, *, out=None, xml=None, nodes=False, required=False, cfg=None):
+    """PLC interlocks on an exported plan (round 3): derive + annotate, then write ``out`` / ``xml`` as
     ``_export_impl`` would have."""
-    from vass.integrate import annotate_plan
+    from plc_interlock.integrate import annotate_plan
     zp = Path(out).with_name(Path(out).stem + ".zones.json") if out is not None else None
     t0 = time.time()
     try:
@@ -911,15 +911,15 @@ def _vass_annotate(src, plan, rep, mode, *, out=None, xml=None, nodes=False, req
     except (FileNotFoundError, ValueError) as e:
         pv, info = plan, {"mode": mode, "ok": False, "code": "config", "error": repr(e)[:500]}
     info["wall_s"] = _r(time.time() - t0, 2)
-    rep["vass"] = info
+    rep["plc_interlock"] = info
     if info.get("ok"):
         plan = pv
     else:
         rep["export_pass"] = False
-        rep.setdefault("warnings", []).append(f"vass {mode}: derivation failed ({info.get('code')}): "
+        rep.setdefault("warnings", []).append(f"plc_interlock {mode}: derivation failed ({info.get('code')}): "
                                               f"{str(info.get('error') or info.get('problems'))[:300]}; "
                                               "plan written without interlocks")
-        plan = _vass_failed_marker(plan, mode, info)
+        plan = _plc_failed_marker(plan, mode, info)
     if out is not None:
         o = Path(out)
         o.parent.mkdir(parents=True, exist_ok=True)

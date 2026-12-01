@@ -338,7 +338,7 @@ mod tests {
     use super::*;
 
     fn fixture() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/jam2/kr240r2900__sticktool/kr240r2900__sticktool.urdf")
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/jam2/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf")
     }
 
     #[test]
@@ -346,7 +346,7 @@ mod tests {
         let ctx = super::super::tests_support::ctx();
         let info = describe(&ctx, &fixture(), &ComfortSpec::default()).unwrap();
         eprintln!("{}", serde_json::to_string_pretty(&info).unwrap());
-        assert_eq!(info.dressed, "kr240r2900__sticktool");
+        assert_eq!(info.dressed, "kr240r2900__WELDING_GUN");
         assert_eq!(info.dof, 6);
         assert_eq!(info.joints.len(), 6);
         assert_eq!(info.joints[0].name, "joint_a1");
@@ -376,7 +376,7 @@ mod tests {
     #[test]
     fn the_footprint_comes_from_the_base_meshes() {
         // The release catalogue's dressed robot carries its meshes and collision hulls.
-        let urdf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/catalogue/urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf");
+        let urdf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/catalogue/urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf");
         if !urdf.is_file() {
             eprintln!("skipped: no release catalogue at {}", urdf.display());
             return;

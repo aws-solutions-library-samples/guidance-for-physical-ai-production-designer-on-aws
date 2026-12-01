@@ -4,7 +4,7 @@
 [build]
 krl = true
 plc = "codesys"
-profile = "vw-ks24"
+profile = "techpkg"
 robot_sim = true
 st_check = true
 strict = false

@@ -1,7 +1,7 @@
 (* ============================================================================
    INPUTS: copy the head PLC commands into the local images
    ============================================================================ *)
-aVassOutputData := GVL_IO.aVassOutputData;
+aPlcOutputData := GVL_IO.aPlcOutputData;
 abySafeOut[0] := GVL_IO.bySafeOut0;
 abySafeOut[1] := GVL_IO.bySafeOut1;
 abySafeOut[2] := GVL_IO.bySafeOut2;
@@ -26,11 +26,11 @@ fbSafetySimulator(
     bCommOK         => bSafeCommOK
 );
 
-(* --- Call VASS simulator (Slot 2) with the program player --- *)
-fbVassSimulator(
+(* --- Call PLC simulator (Slot 2) with the program player --- *)
+fbPlcSimulator(
     bEnable         := bSimulatorEnable,
     wRobotID        := GVL_Program.ROBOT_INDEX,
-    aVassOutputData := aVassOutputData,
+    aPlcOutputData := aPlcOutputData,
     abySafeOut      := abySafeOut,
     rDt             := GVL_Program.R_TASK_S,
     bActive         => bSimActive,
@@ -38,25 +38,25 @@ fbVassSimulator(
     eProgramState   => eProgState,
     bSafetyOK       => bSafetyHealthy
 );
-aVassInputData := fbVassSimulator.aVassInputData;
-abySafeIn := fbVassSimulator.abySafeIn;
-wActiveJob := fbVassSimulator.wActiveJob;
-wCurrentStep := fbVassSimulator.wCurrentStep;
-dwRequest := fbVassSimulator.dwRequest;
-dwGrant := fbVassSimulator.dwGrant;
-ePlayerState := fbVassSimulator.ePlayerState;
+aPlcInputData := fbPlcSimulator.aPlcInputData;
+abySafeIn := fbPlcSimulator.abySafeIn;
+wActiveJob := fbPlcSimulator.wActiveJob;
+wCurrentStep := fbPlcSimulator.wCurrentStep;
+dwRequest := fbPlcSimulator.dwRequest;
+dwGrant := fbPlcSimulator.dwGrant;
+ePlayerState := fbPlcSimulator.ePlayerState;
 
-(* --- Joint angles from the player -> VASS Option area (bytes 16-27, big-endian) --- *)
+(* --- Joint angles from the player -> PLC Option area (bytes 16-27, big-endian) --- *)
 fbJointEncoder(
-    rA1_deg         := fbVassSimulator.rA1_deg,
-    rA2_deg         := fbVassSimulator.rA2_deg,
-    rA3_deg         := fbVassSimulator.rA3_deg,
-    rA4_deg         := fbVassSimulator.rA4_deg,
-    rA5_deg         := fbVassSimulator.rA5_deg,
-    rA6_deg         := fbVassSimulator.rA6_deg
+    rA1_deg         := fbPlcSimulator.rA1_deg,
+    rA2_deg         := fbPlcSimulator.rA2_deg,
+    rA3_deg         := fbPlcSimulator.rA3_deg,
+    rA4_deg         := fbPlcSimulator.rA4_deg,
+    rA5_deg         := fbPlcSimulator.rA5_deg,
+    rA6_deg         := fbPlcSimulator.rA6_deg
 );
 FOR _i := 0 TO 11 DO
-    aVassInputData[16 + _i] := fbJointEncoder.abyOption[_i];
+    aPlcInputData[16 + _i] := fbJointEncoder.abyOption[_i];
 END_FOR
 
 (* Monitor: decode back for quick verification in debug view *)
@@ -70,9 +70,9 @@ rMonitor_A6_deg := INT_TO_REAL(fbJointEncoder.iA6_count) * 0.02;
 (* --- Debug: Error injection --- *)
 (* Set bTest_InjectError := TRUE in online/debug view to simulate a robot error *)
 IF bTest_InjectError THEN
-    aVassInputData[0] := aVassInputData[0] OR BYTE#16#40;   (* Set bit 6 = Error *)
-    aVassInputData[10] := WORD_TO_BYTE(wTest_ErrorCode AND WORD#16#FF);
-    aVassInputData[11] := WORD_TO_BYTE(SHR(wTest_ErrorCode, 8));
+    aPlcInputData[0] := aPlcInputData[0] OR BYTE#16#40;   (* Set bit 6 = Error *)
+    aPlcInputData[10] := WORD_TO_BYTE(wTest_ErrorCode AND WORD#16#FF);
+    aPlcInputData[11] := WORD_TO_BYTE(SHR(wTest_ErrorCode, 8));
 END_IF
 
 IF bTest_InjectSafetyFault THEN
@@ -84,7 +84,7 @@ END_IF
 (* ============================================================================
    OUTPUTS: write the robot status back to GVL_IO (whole array / scalars)
    ============================================================================ *)
-GVL_IO.aVassInputData := aVassInputData;
+GVL_IO.aPlcInputData := aPlcInputData;
 GVL_IO.bySafeIn0 := abySafeIn[0];
 GVL_IO.bySafeIn1 := abySafeIn[1];
 GVL_IO.bySafeIn2 := abySafeIn[2];

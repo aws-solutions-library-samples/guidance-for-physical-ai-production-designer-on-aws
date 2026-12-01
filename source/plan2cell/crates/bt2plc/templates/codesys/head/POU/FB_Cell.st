@@ -28,7 +28,7 @@
  * Op supervision runs whenever a robot's production job is commanded / running, in any
  * cell state: op index sequence, zone ops left without grant, op index 0 while running.
  *
- * Portable: one FB_VassRobot instance per robot (no FB instance arrays), timers are
+ * Portable: one FB_PlcRobot instance per robot (no FB instance arrays), timers are
  * TIME stamps of one free-running clock (_tNow).
  *)
 
@@ -52,7 +52,7 @@ VAR_OUTPUT
     nErrorZone          : INT;              (* Zone of the fault, 0 = none *)
     bCycleActive        : BOOL;             (* START_JOBS or RUNNING *)
     bError              : BOOL;             (* Fault latched until the reset is done *)
-    bHomingRequired     : BOOL;         (* Profile vw-ks24: a robot is not at home and must be
+    bHomingRequired     : BOOL;         (* Profile techpkg: a robot is not at home and must be
                                            jogged there by the operator (no blind HOME Folge) *)
     bRecoveryRequired   : BOOL;             (* bRecoveryConfirm needed before homing (abort mid-cycle / start-up away from home) *)
     udiCycles           : UDINT;            (* Completed production cycles *)
@@ -71,7 +71,7 @@ VAR
     (* ========================================================================
        ROBOT DRIVERS (one instance per robot) AND ARBITER
        ======================================================================== *)
-{{#robots}}    fbRobot_{{r.tag}}          : FB_VassRobot;     (* {{r.i}}: {{r.ns}} - {{r.device_name}} ({{r.ip}}) *)
+{{#robots}}    fbRobot_{{r.tag}}          : FB_PlcRobot;     (* {{r.i}}: {{r.ns}} - {{r.device_name}} ({{r.ip}}) *)
 {{/robots}}    fbArbiter           : FB_ZoneArbiter;
 
     (* ========================================================================
@@ -162,7 +162,7 @@ VAR
     _bAll               : BOOL;
     _bSequential        : BOOL;
 
-    (* Profile vw-ks24: interlock grant / partner release encoding *)
+    (* Profile techpkg: interlock grant / partner release encoding *)
     _z                  : INT;
     _q                  : INT;
     _nIl                : INT;

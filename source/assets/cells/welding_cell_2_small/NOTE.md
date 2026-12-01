@@ -7,7 +7,7 @@
 > | | where |
 > |---|---|
 > | scene (Robo Fitter) | `catalogue/scenes/welding_cell_2_small/scene.yaml` |
-> | robots (2x) | `catalogue/urdf-dressed-robots/kr240r2900__sticktool` (the Robo Dresser's KR240 R2900 + sticktool, its TCP frame in the URDF) |
+> | robots (2x) | `catalogue/urdf-dressed-robots/kr240r2900__WELDING_GUN` (the Robo Dresser's KR240 R2900 + WELDING_GUN, its TCP frame in the URDF) |
 > | fixture | `catalogue/urdf-fixture-collection/car_door_fixture`: umarell's car-door fixture model, the boxes of its `welding_cell_2s` `obstacles.yaml` (container floor, walls, clamp rails, weld surface panel) as one mesh, 0.10 m lower than umarell's (tops at z = 1.10 m: the reason is in its URDF) |
 > | floor plan | `catalogue/floor-plans/hall-a-floor-plan.obj` |
 > | task program | `agentic_planner/tasks/car_door_spot_welding.json`: the 15 weld points (3x5 grid, z = 1.35 m: 0.25 m above the weld surface panel's top, 0.20 m above the fixture's voxel shell) |
@@ -25,7 +25,7 @@
 > **The weld points float above the panel**, as in umarell's data (there 0.15 m, see "A known
 > inconsistency" below): the electrodes stop 0.25 m above the weld surface panel at every weld. The
 > fixture is an obstacle to clear (fixtures:, not a product), not an `is_workpiece` part the
-> electrodes touch, so this sample never exercises workpiece contact (fix 22, the sticktool's
+> electrodes touch, so this sample never exercises workpiece contact (fix 22, the WELDING_GUN's
 > `tool_contact_radius`); a cell with a product placed (Robo Fitter, its welds on the part's faces)
 > does.
 >
@@ -40,7 +40,7 @@
 
 # welding-cell-2s
 
-2× KUKA KR240 R2900-2 with sticktool welding guns, facing each other across a
+2× KUKA KR240 R2900-2 with WELDING_GUN spot-welding guns, facing each other across a
 GEO_FIXTURE_OP1000 fixture. Ported from [umarell](../../../umarell)'s
 `cells/welding_cell_2s` into the cellsim self-contained cell format.
 
@@ -153,7 +153,7 @@ Three id spaces meet in this cell:
 
 | space | robot 1 | robot 2 |
 |---|---|---|
-| scene manifest (`scene.yaml`) | `kr240r2900__sticktool` | `kr240r2900__sticktool_2` |
+| scene manifest (`scene.yaml`) | `kr240r2900__WELDING_GUN` | `kr240r2900__WELDING_GUN_2` |
 | telemetry / umarell planner | `robot1` | `robot2` |
 | KRL/PLC plant ids (unused here) | — | — |
 
@@ -320,7 +320,7 @@ Both were needed to get the cell fully working, and are easy to miss:
   lookup. Without it the trajectory provider degrades to heuristic timing and
   the collision checker cannot load any geometry at all.
 - **A sibling `.srdf`** next to the dressed URDF
-  (`robots/kr240r2900__sticktool/kr240r2900__sticktool.srdf`, taken from
+  (`robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.srdf`, taken from
   umarell). The checker retains *all* self-collision pairs when no SRDF is
   present, so adjacent links that touch by design (`base_link` / `link_1`)
   report as colliding at every waypoint. With it, only real interference is

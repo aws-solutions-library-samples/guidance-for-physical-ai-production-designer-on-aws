@@ -4,7 +4,7 @@
         [--xml plan.xml] [--profile umarell|full] [--backend native|retime] [--retime-cut sync|windows]
         [--tree-id ID] [--validate [--no-executor] [--mesh-audit] [--executor-xml]] [--dense-check]
         [--urdf U] [--robot-base RID=X,Y,Z[,YAW]] [--robot-accel A1,..,A6] [--robot-override SPEC]
-        [--report report.json] [--vass off|plan|fifo [--vass-nodes] [--vass-required]]
+        [--report report.json] [--plc off|plan|fifo [--plc-nodes] [--plc-required]]
 
 Robot kinematics and limits: the URDF of each robot (joint limits incl. <limit velocity>), accelerations from the
 override / robots.yaml / scene.yaml, else the KR240 REVIEW default. --urdf / --robot-* (robotmodel.override) move the
@@ -101,15 +101,15 @@ def main(argv=None):
                          "reported but does not fail the export")
     ap.add_argument("--allow-partial", action="store_true",
                     help="a source that did not complete every weld of its task may pass the export checks")
-    ap.add_argument("--vass", choices=["off", "plan", "fifo", "priority"], default="off",
-                    help="round 3 (docs/r3_vass.md): VASS PLC interlocks -- derive the zone table of the exported plan "
-                         "and annotate every leg (interlocks port, metadata.vass, <out stem>.zones.json); off = the "
+    ap.add_argument("--plc", dest="plc_interlock", choices=["off", "plan", "fifo", "priority"], default="off",
+                    help="round 3 (docs/r3_plc.md): PLC interlocks -- derive the zone table of the exported plan "
+                         "and annotate every leg (interlocks port, metadata.plc_interlock, <out stem>.zones.json); off = the "
                          "plan exactly as before")
-    ap.add_argument("--vass-nodes", action="store_true",
-                    help="with --vass: also RequestInterlock / ReleaseInterlock nodes around the legs (VASS-aware "
+    ap.add_argument("--plc-nodes", action="store_true",
+                    help="with --plc: also RequestInterlock / ReleaseInterlock nodes around the legs (interlock-aware "
                          "executors only; today's executors refuse unknown nodes)")
-    ap.add_argument("--vass-required", action="store_true",
-                    help="with --vass: metadata.vass.required = true (a VASS-aware executor refuses to run it without "
+    ap.add_argument("--plc-required", action="store_true",
+                    help="with --plc: metadata.plc_interlock.required = true (a interlock-aware executor refuses to run it without "
                          "a matching PLC)")
     from robotmodel.override import add_cli_args, apply_cli_args
     add_cli_args(ap)
@@ -184,7 +184,7 @@ def main(argv=None):
                              retime_mode=a.retime_mode, weld_source_cap=a.weld_source_cap, weld_afrac=a.weld_afrac,
                              limits_gate=not a.no_limits_gate, allow_partial=a.allow_partial,
                              work=Path(a.retime_work) if a.retime_work else None, keep_work=a.keep_work,
-                             vass=a.vass, vass_nodes=a.vass_nodes, vass_required=a.vass_required)
+                             plc_interlock=a.plc_interlock, plc_nodes=a.plc_nodes, plc_required=a.plc_required)
     except SystemExit as e:
         if isinstance(e.code, int) or e.code is None:
             raise
@@ -209,9 +209,9 @@ def main(argv=None):
                                                                             "n_legs_not_at_rest", "not_at_rest",
                                                                             "metric")}),
                   flush=True)
-    if rep.get("vass"):
-        v = rep["vass"]
-        print(f"[btexport] vass {v.get('mode')}: " + (f"{v.get('zones')} zones, derive {v.get('derive_s')} s, interlocked "
+    if rep.get("plc_interlock"):
+        v = rep["plc_interlock"]
+        print(f"[btexport] plc_interlock {v.get('mode')}: " + (f"{v.get('zones')} zones, derive {v.get('derive_s')} s, interlocked "
               f"nominal run complete={v.get('nominal_complete')} overhead={v.get('nominal_overhead')}" if v.get("ok")
               else f"FAILED ({v.get('code')}): {str(v.get('error') or v.get('problems'))[:200]}"), flush=True)
     for w in rep.get("warnings") or []:

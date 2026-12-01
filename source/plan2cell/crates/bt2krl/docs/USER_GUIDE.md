@@ -16,16 +16,16 @@ The specification is [`../TASK.md`](../TASK.md). How the generator works inside 
 
 bt2plc (the head PLC) and bt2krl (the robots) must run with the same profile.
 
-| | `sim` | `vw-ks24` |
+| | `sim` | `techpkg` |
 |---|---|---|
-| Robots | docker device simulators, KUKA OfficeLite, a test robot **without** the VW package | real VW KS24 robots (KSS V8.2.29, TPVW 8.1.8) |
-| Who does the Folge handshake | bt2krl's `bt_cell` + `bt_sps` | the VW tech package (`cell.src`, `AUE_WAIT`/`AUE_END`) |
-| Zones | REQUEST/GRANT bits, 4-phase, up to 31 zones + permit bit | VW robot interlocks A41-56 / A81-96, at most 16, no permit bit |
-| Homing | blind HOME Folge | manual (VW `cell.src` starts a Folge only at home) |
+| Robots | docker device simulators, KUKA OfficeLite, a test robot **without** the tech package | real the line's production robots (KSS V8.2.29, tech package 8.1.8) |
+| Who does the Folge handshake | bt2krl's `bt_cell` + `bt_sps` | the line's robot tech package (`cell.src`, `AUE_WAIT`/`AUE_END`) |
+| Zones | REQUEST/GRANT bits, 4-phase, up to 31 zones + permit bit | tech-package robot interlocks A41-56 / A81-96, at most 16, no permit bit |
+| Homing | blind HOME Folge | manual (the tech package's `cell.src` starts a Folge only at home) |
 | PLAN_ID check | always | optional, on a free telegram byte |
 
-**Never install `sim` programs on a VW KS24 robot.** Every field of the simulator telegram collides
-with signals the VW programs already use (Fertigmeldung, interlocks, `PRG_NR`, error code).
+**Never install `sim` programs on a production robot of the line.** Every field of the simulator telegram collides
+with signals the tech-package programs already use (Fertigmeldung, interlocks, `PRG_NR`, error code).
 
 ## 2. Generate the head PLC and the robot programs
 
@@ -50,20 +50,20 @@ The two tools can also run separately:
 cargo run --release -p bt2plc -- generate <plan.json> -o out/cell -c bt2plc.toml
 ```
 
-For `sim` the defaults work. For `vw-ks24` the head needs at least:
+For `sim` the defaults work. For `techpkg` the head needs at least:
 
 ```toml
 [cell]
 job_number = "byte"            # PRG_NR is 8 bits ($IN[1..8])
 
 [protocol]
-profile = "vw-ks24"
-max_zones = 16                 # the VW standard has 16 robot interlocks and no permit bit
+profile = "techpkg"
+max_zones = 16                 # the line's automation standard has 16 robot interlocks and no permit bit
 plan_id_byte = 12              # optional: a free PLC -> robot byte for the PLAN_ID check (0 = off)
 
 [[robot]]
 ns = "robot1"
-interlocks = { IL01 = 1, IL02 = 11 }   # zone -> VW interlock index (1..16)
+interlocks = { IL01 = 1, IL02 = 11 }   # zone -> tech-package interlock index (1..16)
 
 [[robot]]
 ns = "robot2"
@@ -98,7 +98,7 @@ Generation refuses, rather than emitting something unsafe, when:
 | 1 | `home_pose_deg` differs from the configured `$H_POS` by more than `h_pos_tol_deg` | fix the plan's home pose or `h_pos_deg` |
 | 1 | an op's estimated time exceeds the head watchdog `limit_s` | the speed limits are too low for this robot model |
 | 1 | `program.json` and `cell_plan.json` disagree on PLAN_ID | regenerate with bt2plc (stale output) |
-| 1 | `vw-ks24`: the plan needs the permit bit, or has a blind `MoveHome` | reduce the cross-robot dependencies, plan a path home, or use `sim` |
+| 1 | `techpkg`: the plan needs the permit bit, or has a blind `MoveHome` | reduce the cross-robot dependencies, plan a path home, or use `sim` |
 | 2 | `--motion spline` | not available (unverified on KSS 8.2); use `ptp` |
 | 3 | `e_axes` not declared, unknown model, interlock map conflict | fix `bt2krl.toml` |
 | 4 | output directory not empty | add `--force` (stale files of the previous run are removed) |
@@ -120,7 +120,7 @@ Every field has a default except `[[robot]] e_axes`. Unknown keys are rejected.
 | `controller` | `ns` | controller id for headers and INSTALL.md (`000001R01`) |
 | `h_pos_deg` / `h_pos_tol_deg` | — / 2.0 | the controller's `$H_POS`; checked against the plan's home pose |
 | `tool_no` / `base_no` | 0 / 0 | `BAS(#TOOL,n)` / `BAS(#BASE,n)`; 0 keeps the current one |
-| `interlocks` | from program.json | `vw-ks24` only; must agree with bt2plc's map if both are set |
+| `interlocks` | from program.json | `techpkg` only; must agree with bt2plc's map if both are set |
 
 ### `[motion]`
 
@@ -142,15 +142,15 @@ Every field has a default except `[[robot]] e_axes`. Unknown keys are rejected.
 | `reset_timer` | 20 | `$TIMER[n]` used by `bt_sps` for the 500 ms reset |
 | `joint_encoder` | true | publish A1..A6 in bytes 16-27 (monitoring) |
 
-### `[vw_ks24]`
+### `[techpkg]`
 
 | Key | Default | Meaning |
 |---|---|---|
-| `step_signal` | `"out:97:16"` | op index, written as `BT_PKTNR` (declared in `bt_config.dat`); the default is the outputs of the VW `P_PktNr_SPS`, which is local to `vw_usr_r` and cannot be written from a Folge |
+| `step_signal` | `"out:97:16"` | op index, written as `BT_PKTNR` (declared in `bt_config.dat`); the default is the outputs of the tech package's `P_PktNr_SPS`, which is local to `techpkg_usr_r` and cannot be written from a Folge |
 | `online_stop` | true | partner releases are part of the online driving condition while inside |
-| `release_dwell_ms` | 100 | hold the release before the next request, so the head sees it (VW has no 4-phase handshake) |
+| `release_dwell_ms` | 100 | hold the release before the next request, so the head sees it (the tech package has no 4-phase handshake) |
 | `use_makro20` | false | call `MAKRO20` instead of the inline handshake (depends on the cell's macro numbering) |
-| `makro0` / `makro50` / `makro15` | true / true / 15 | the VW reset, flag-init and Gesamtfertigmeldung macros (`makro15 = 0`: none) |
+| `makro0` / `makro50` / `makro15` | true / true / 15 | the tech-package reset, flag-init and Gesamtfertigmeldung macros (`makro15 = 0`: none) |
 | `weld_call` / `weld_op_type` | `""` / `"weld"` | a technology call emitted during the hold of ops of that type |
 | `plan_id_byte` | 0 | must match bt2plc's `protocol.plan_id_byte`; valid start bytes (the byte and the next must both be free on the sample robots): 12, 13, 28, 29. Never 4: bytes 4-5 carry the partner releases E41-48 |
 | `emit_patches` | true | also write `patches/` with the `cell.src` and `$config.dat` fragments |
@@ -174,14 +174,14 @@ that robot. The short version:
    `$MOVE_ENABLE`, `$CONF_MESS`; INSTALL.md lists suggested inputs) and select `bt_cell` as the
    program EXT starts. Keep the program override at 100 %.
 
-**`vw-ks24`**
+**`techpkg`**
 1. Copy `KRC/R1/Folgen/folge<prod>.*`.
 2. Add `CASE <prod>` / `FOLGE<prod>()` to `SWITCH PGNO` in `cell.src`.
 3. Paste `bt_config.dat` into `USER GLOBALS` of `$config.dat`.
    `patches/` has both edits as fragments. They are **not** replacements for the controller's
    files, which carry cell-specific content.
-4. Use the head PLC bt2plc generated with `protocol.profile = "vw-ks24"`, not the cell's
-   existing VASS interlock blocks: those arbitrate first-come-first-served and do not keep the
+4. Use the head PLC bt2plc generated with `protocol.profile = "techpkg"`, not the cell's
+   existing PLC interlock blocks: those arbitrate first-come-first-served and do not keep the
    behaviour tree's order.
 
 ## 6. Before the first automatic run
@@ -202,11 +202,11 @@ These are the points no local check can cover. Go through them on the controller
    that the interrupt fires on restart. Until that is confirmed, recover from an interpreter stop
    by cancelling and re-selecting `bt_cell`, **never by restarting it**: otherwise the robot may
    finish the current op's motion without its grant.
-6. **`vw-ks24`: interlocks.** With two robots, check that each waits for its grant and the
+6. **`techpkg`: interlocks.** With two robots, check that each waits for its grant and the
    partner release, and that withdrawing a partner release stops the robot on its path.
-7. **`vw-ks24`: VW routines.** The Folge calls `VW(#VW_AUE_INIT/VW_INIT/VW_AUE_WAIT/VW_AUE_END)`,
-   `VW(#FB_CHECK)` and `SELECT(#MAKRO,...)` from plain KRL. Their signatures were checked against
-   all 8 exported robots, their behaviour outside a TPVW inline-form program was not.
+7. **`techpkg`: tech-package routines.** The Folge calls `TP(#TP_AUE_INIT/TP_INIT/TP_AUE_WAIT/TP_AUE_END)`,
+   `TP(#FB_CHECK)` and `SELECT(#MAKRO,...)` from plain KRL. Their signatures were checked against
+   all 8 exported robots, their behaviour outside a tech-package inline-form program was not.
 
 ## 7. Running the tests
 
@@ -215,10 +215,10 @@ From the repository root:
 ```sh
 cargo test -p bt2krl                         # unit, generation, CLI, goldens, proptests, frame tests
 cargo test -p krl-parser-smoke                # + krl-runner parser smoke (crates/kuka-krl-parser)
-BT2KRL_VW_SAMPLES=<.../robot_data_export> cargo test -p bt2krl --test vw_samples   # VW export drift checks
+BT2KRL_TECHPKG_SAMPLES=<.../robot_data_export> cargo test -p bt2krl --test techpkg_samples   # tech-package export drift checks
 cargo test -p bt2krl --features cosim        # + co-simulation with the generated head PLC (~40 min)
 BT2KRL_BLESS=1 cargo test -p bt2krl --test golden   # rewrite the goldens after an intended change
 ```
 
-The VW sample tests skip without `BT2KRL_VW_SAMPLES`; no sample file is ever copied into this
+The tech-package sample tests skip without `BT2KRL_TECHPKG_SAMPLES`; no sample file is ever copied into this
 repository.

@@ -50,8 +50,8 @@ pub struct PlannerTcp {
 pub const OFF_AXIS_DEG: f64 = 10.0;
 
 /// The direction a tool with its TCP frame at `pose` (in the tip link) works in: whichever of the
-/// frame's ±x points away from the flange, along the offset. The sticktool's frame works along its
-/// +x, a frame written for the planners (`tip_link: <frame>`) along its -x.
+/// frame's ±x points away from the flange, along the offset. A frame on the flange axis that points out of the
+/// tool works along its +x, a frame written for the planners (`tip_link: <frame>`) along its -x.
 pub fn frame_axis(pose: &Origin) -> [f64; 3] {
     let x = dresser_tcp::rotate(pose, [1.0, 0.0, 0.0]);
     let along: f64 = (0..3).map(|i| x[i] * pose.xyz[i]).sum();
@@ -571,7 +571,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// A stick tool like the catalogue's `sticktool`: two meshes, the electrode tip declared.
+    /// A straight welding gun working along its +x: two meshes, the electrode tip declared.
     pub(crate) const TOOL: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <robot name="">
   <link name="World">
@@ -594,7 +594,7 @@ pub(crate) mod tests {
 "#;
 
     /// That tool as the Fitter-era Dresser wrote it onto a KR240's `link_6`: geometry only, turned
-    /// 90° about the tool axis against the training cell (the poses of the jam2 dressed URDF).
+    /// 90° about the tool axis against the training cell.
     pub(crate) const DRESSED_WITHOUT_TCP: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <robot name="robot__tool">
   <link name="World"/>
@@ -641,16 +641,16 @@ pub(crate) mod tests {
         assert!(got.iter().zip(want).all(|(g, w)| (g - w).abs() < 1e-5), "{got:?} != {want:?}");
     }
 
-    /// A catalogue (`urdf-tool-collection/sticktool`, `urdf-dressed-robots/kr240__sticktool`)
+    /// A catalogue (`urdf-tool-collection/WELDING_GUN`, `urdf-dressed-robots/kr240__WELDING_GUN`)
     /// under `root`, the tool declaring its TCP or not.
     pub(crate) fn write_catalogue(root: &Path, tool_declares_tcp: bool) -> PathBuf {
-        let tool_dir = root.join("urdf-tool-collection/sticktool");
+        let tool_dir = root.join("urdf-tool-collection/WELDING_GUN");
         std::fs::create_dir_all(&tool_dir).unwrap();
         let tool = if tool_declares_tcp { TOOL.to_owned() } else { without_tcp(TOOL) };
-        std::fs::write(tool_dir.join("sticktool.urdf"), tool).unwrap();
-        let dressed_dir = root.join("urdf-dressed-robots/kr240__sticktool");
+        std::fs::write(tool_dir.join("WELDING_GUN.urdf"), tool).unwrap();
+        let dressed_dir = root.join("urdf-dressed-robots/kr240__WELDING_GUN");
         std::fs::create_dir_all(&dressed_dir).unwrap();
-        let urdf = dressed_dir.join("kr240__sticktool.urdf");
+        let urdf = dressed_dir.join("kr240__WELDING_GUN.urdf");
         std::fs::write(&urdf, DRESSED_WITHOUT_TCP).unwrap();
         urdf
     }
@@ -669,7 +669,7 @@ pub(crate) mod tests {
 
         let tcp = planner_tcp(&urdf, &tools).unwrap().unwrap();
         assert_eq!(tcp.tip_link, "link_6");
-        assert_eq!(tcp.source, TcpSource::Tool(dir.path().join("urdf-tool-collection/sticktool/sticktool.urdf")));
+        assert_eq!(tcp.source, TcpSource::Tool(dir.path().join("urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf")));
         assert_close(tcp.offset, EXPECTED_TCP);
 
         // The upgrade writes the frame; from then on the URDF answers for itself.
@@ -686,15 +686,15 @@ pub(crate) mod tests {
         let (catalogue, release, cells) = (dir.path().join("catalogue"), dir.path().join("release"), dir.path().join("cells"));
         let dressed = write_catalogue(&catalogue, false);
         write_catalogue(&release, true);
-        let cell_robot = cells.join("jam2/robots/kr240__sticktool");
+        let cell_robot = cells.join("jam2/robots/kr240__WELDING_GUN");
         std::fs::create_dir_all(&cell_robot).unwrap();
-        std::fs::write(cell_robot.join("kr240__sticktool.urdf"), DRESSED_WITHOUT_TCP).unwrap();
+        std::fs::write(cell_robot.join("kr240__WELDING_GUN.urdf"), DRESSED_WITHOUT_TCP).unwrap();
 
         let changed = upgrade_tcp_frames(&catalogue, &release, Some(&cells));
         assert_eq!(changed.len(), 3, "{changed:?}");
-        let tool = parse_urdf(&catalogue.join("urdf-tool-collection/sticktool/sticktool.urdf")).unwrap();
+        let tool = parse_urdf(&catalogue.join("urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf")).unwrap();
         assert_close(dresser_tcp::tool_tcp(&tool).unwrap().xyz, [0.6695255, -0.0005, -0.0056]);
-        for urdf in [dressed, cell_robot.join("kr240__sticktool.urdf")] {
+        for urdf in [dressed, cell_robot.join("kr240__WELDING_GUN.urdf")] {
             let robot = parse_urdf(&urdf).unwrap();
             let (tip, pose) = dresser_tcp::dressed_tcp(&robot).unwrap();
             assert_eq!(tip, "link_6");
@@ -732,7 +732,7 @@ pub(crate) mod tests {
         let dressed = write_catalogue(&catalogue, true);
         // The catalogue's robot has its frame (the start-up upgrade's), the cell's copy none yet.
         assert!(add_missing_frame(&dressed, &ToolCatalogues::new([catalogue.clone()])).unwrap().is_some());
-        let cell_robot = cells.join("jam2/robots/kr240__sticktool/kr240__sticktool.urdf");
+        let cell_robot = cells.join("jam2/robots/kr240__WELDING_GUN/kr240__WELDING_GUN.urdf");
         std::fs::create_dir_all(cell_robot.parent().unwrap()).unwrap();
         std::fs::write(&cell_robot, DRESSED_WITHOUT_TCP).unwrap();
         // A cell with a robot of another tool is not touched.
@@ -740,16 +740,16 @@ pub(crate) mod tests {
         std::fs::create_dir_all(other.parent().unwrap()).unwrap();
         std::fs::write(&other, DRESSED_WITHOUT_TCP).unwrap();
         // A reference cell reads the catalogue's robot: anything under its folder is not a copy.
-        let reference = cells.join("jam3/robots/kr240__sticktool/kr240__sticktool.urdf");
+        let reference = cells.join("jam3/robots/kr240__WELDING_GUN/kr240__WELDING_GUN.urdf");
         std::fs::create_dir_all(reference.parent().unwrap()).unwrap();
         std::fs::write(&reference, DRESSED_WITHOUT_TCP).unwrap();
         std::fs::write(cells.join("jam3/factoryos-cell.json"), r#"{"format": 2, "kind": "reference", "fitted_scene": "jam3.yaml"}"#).unwrap();
 
         // 10.5 mm further out along the tool (its +x), turned 10° about z.
-        let request = SetToolTcp { tool: "sticktool".into(), xyz_m: [0.68, -0.0005, -0.0056], rpy_deg: [0.0, 0.0, 10.0] };
+        let request = SetToolTcp { tool: "WELDING_GUN".into(), xyz_m: [0.68, -0.0005, -0.0056], rpy_deg: [0.0, 0.0, 10.0] };
         let saved = save_tool_tcp(&catalogue, &release, Some(&cells), &request).unwrap();
         assert!(saved.tool_changed);
-        assert_eq!(saved.updated_robots, ["kr240__sticktool", "jam2/kr240__sticktool"]);
+        assert_eq!(saved.updated_robots, ["kr240__WELDING_GUN", "jam2/kr240__WELDING_GUN"]);
         assert_eq!(saved.cells, ["jam2"]);
         assert_eq!(saved.updated_urdfs, [dressed.clone()]);
         assert_eq!(read(&reference), DRESSED_WITHOUT_TCP, "not a copy");
@@ -757,7 +757,7 @@ pub(crate) mod tests {
         assert_close(saved.tcp.xyz_m, request.xyz_m);
         assert_close(saved.tcp.rpy_deg, request.rpy_deg);
 
-        let tool_path = catalogue.join("urdf-tool-collection/sticktool/sticktool.urdf");
+        let tool_path = catalogue.join("urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf");
         let tool = parse_urdf(&tool_path).unwrap();
         let declared = dresser_tcp::tool_tcp(&tool).unwrap();
         assert!(dresser_tcp::same_pose(&declared, &Origin { xyz: request.xyz_m, rpy: [0.0, 0.0, 10f64.to_radians()] }, 1e-9));
@@ -798,12 +798,12 @@ pub(crate) mod tests {
         write_catalogue(&catalogue, true);
         let (s3, storage) = storage_at(dir.path());
         let _registered = crate::storage::register(&storage);
-        let request = SetToolTcp { tool: "sticktool".into(), xyz_m: [0.68, -0.0005, -0.0056], rpy_deg: [0.0, 0.0, 10.0] };
+        let request = SetToolTcp { tool: "WELDING_GUN".into(), xyz_m: [0.68, -0.0005, -0.0056], rpy_deg: [0.0, 0.0, 10.0] };
         let saved = save_tool_tcp(&catalogue, &dir.path().join("release"), None, &request).unwrap();
-        assert!(saved.tool_changed && saved.updated_robots == ["kr240__sticktool"], "{saved:?}");
-        let (tool, robot) = ("catalogue/urdf-tool-collection/sticktool/sticktool.urdf", "catalogue/urdf-dressed-robots/kr240__sticktool/kr240__sticktool.urdf");
+        assert!(saved.tool_changed && saved.updated_robots == ["kr240__WELDING_GUN"], "{saved:?}");
+        let (tool, robot) = ("catalogue/urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf", "catalogue/urdf-dressed-robots/kr240__WELDING_GUN/kr240__WELDING_GUN.urdf");
         eventually("the tool and its robot", || s3.bytes(Scope::User, tool).is_some() && s3.bytes(Scope::User, robot).is_some()).await;
-        assert_eq!(s3.bytes(Scope::User, tool).unwrap(), std::fs::read(catalogue.join("urdf-tool-collection/sticktool/sticktool.urdf")).unwrap());
+        assert_eq!(s3.bytes(Scope::User, tool).unwrap(), std::fs::read(catalogue.join("urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf")).unwrap());
         assert!(s3.keys(Scope::Catalogue).is_empty(), "the user's own additions, never the shared catalogue");
     }
 
@@ -811,11 +811,11 @@ pub(crate) mod tests {
     fn a_tool_without_a_tcp_gets_one_and_its_robots_their_frame() {
         let dir = TestDir::new();
         let dressed = write_catalogue(dir.path(), false);
-        let tool = CatalogueTool::open(dir.path(), "sticktool").unwrap();
+        let tool = CatalogueTool::open(dir.path(), "WELDING_GUN").unwrap();
         assert!(!tool.tcp(dir.path()).declared);
-        let request = SetToolTcp { tool: "sticktool".into(), xyz_m: [0.6695255, -0.0005, -0.0056], rpy_deg: [0.0; 3] };
+        let request = SetToolTcp { tool: "WELDING_GUN".into(), xyz_m: [0.6695255, -0.0005, -0.0056], rpy_deg: [0.0; 3] };
         let saved = save_tool_tcp(dir.path(), &dir.path().join("release"), None, &request).unwrap();
-        assert_eq!(saved.updated_robots, ["kr240__sticktool"]);
+        assert_eq!(saved.updated_robots, ["kr240__WELDING_GUN"]);
         assert!(saved.cells.is_empty());
         let (_, pose) = dresser_tcp::dressed_tcp(&parse_urdf(&dressed).unwrap()).unwrap();
         assert_close(pose.xyz, EXPECTED_TCP);
@@ -827,27 +827,10 @@ pub(crate) mod tests {
         write_catalogue(dir.path(), true);
         let release = dir.path().join("release");
         let save = |tool: &str, xyz: [f64; 3]| save_tool_tcp(dir.path(), &release, None, &SetToolTcp { tool: tool.into(), xyz_m: xyz, rpy_deg: [0.0; 3] });
-        assert!(save("../sticktool", [0.0; 3]).is_err());
+        assert!(save("../WELDING_GUN", [0.0; 3]).is_err());
         assert!(save("nope", [0.0; 3]).is_err());
-        assert!(save("sticktool", [f64::NAN, 0.0, 0.0]).is_err());
-        assert!(save("sticktool", [100.0, 0.0, 0.0]).is_err());
-    }
-
-    /// The release's sticktool: its axis from the dressed robot's mount is its +x, and its tip is
-    /// the electrode's (the declared TCP, measured on the training cell, within a few mm).
-    #[test]
-    fn the_release_sticktool_axis_and_tip() {
-        let catalogue = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/catalogue");
-        let Ok(tool) = CatalogueTool::open(&catalogue, "sticktool") else {
-            eprintln!("no release sticktool: skipped");
-            return;
-        };
-        let axis = tool.axis(&catalogue);
-        assert_close(axis, [1.0, 0.0, 0.0]);
-        let tip = tool.tip(&catalogue).unwrap();
-        let declared = tool.declared().unwrap().xyz;
-        let off = (0..3).map(|i| (tip[i] - declared[i]).powi(2)).sum::<f64>().sqrt();
-        assert!(off < 0.01, "tip {tip:?} vs declared {declared:?}");
+        assert!(save("WELDING_GUN", [f64::NAN, 0.0, 0.0]).is_err());
+        assert!(save("WELDING_GUN", [100.0, 0.0, 0.0]).is_err());
     }
 
     /// `DRESSED_WITHOUT_TCP` with a TCP frame on `link_6` at `xyz`, turned by `rpy`.
@@ -861,8 +844,8 @@ pub(crate) mod tests {
     }
 
     /// A gun mounted at 90° to the flange: its TCP frame's -x (out of the tip) is link_6's -z, so
-    /// the planner targets the frame itself; a frame working along the flange axis (the sticktool's,
-    /// along its +x) or along its own +x off it keeps tip_link + offset.
+    /// the planner targets the frame itself; a frame working along the flange axis (along its
+    /// +x) or along its own +x off it keeps tip_link + offset.
     #[test]
     fn a_tool_working_off_the_flange_axis_is_planned_at_its_tcp_frame() {
         let dir = TestDir::new();

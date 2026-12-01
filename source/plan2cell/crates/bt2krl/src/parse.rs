@@ -164,7 +164,7 @@ pub fn parse_folge(ctx: &Ctx, src: &str, dat: &str) -> R<Folge> {
             .ok_or(format!("undeclared point {name}"))
     };
     let step_prefix = match ctx.profile {
-        crate::Profile::VwKs24 => format!("{}=", crate::vw::step_signal(&ctx.cfg.vw_ks24).1),
+        crate::Profile::TechPkg => format!("{}=", crate::techpkg::step_signal(&ctx.cfg.techpkg).1),
         crate::Profile::Sim => "BT_STEP=".to_string(),
     };
     let mut vel: Option<u8> = None;
@@ -257,28 +257,28 @@ pub fn parse_folge(ctx: &Ctx, src: &str, dat: &str) -> R<Folge> {
                 },
                 ["FINISH"] => Instr::Finish,
                 ["DONE"] => Instr::Done,
-                // profile vw-ks24
-                ["AUE", "INIT"] => Instr::VwAueInit,
-                ["VWP0", pt, "10", "PCT"] => Instr::VwP0 {
+                // profile techpkg
+                ["AUE", "INIT"] => Instr::TpAueInit,
+                ["TPP0", pt, "10", "PCT"] => Instr::TpP0 {
                     point: point_ix(&f, pt)?,
                 },
-                ["VWAUEWAIT"] => Instr::VwAueWait,
-                ["VWSTART", m] => Instr::VwCycleStart {
+                ["TPAUEWAIT"] => Instr::TpAueWait,
+                ["TPSTART", m] => Instr::TpCycleStart {
                     mask: hex32(m)?,
                     makro50: block.iter().any(|b| b.contains("SELECT(#MAKRO,50")),
                 },
-                ["VWLOCK", m] => Instr::VwLock(hex32(m)?),
-                ["VWUNLOCK", m] => Instr::VwUnlock(hex32(m)?),
-                ["VWFB", m] => Instr::VwOnlineStop(hex32(m)?),
-                ["VWMAKRO", _] => Instr::VwMakro15,
-                ["VWTECH"] => Instr::VwTechCall(ctx.cfg.vw_ks24.weld_call.clone()),
-                ["AUE", "END"] => Instr::VwAueEnd,
+                ["TPLOCK", m] => Instr::TpLock(hex32(m)?),
+                ["TPUNLOCK", m] => Instr::TpUnlock(hex32(m)?),
+                ["TPFB", m] => Instr::TpOnlineStop(hex32(m)?),
+                ["TPMAKRO", _] => Instr::TpMakro15,
+                ["TPTECH"] => Instr::TpTechCall(ctx.cfg.techpkg.weld_call.clone()),
+                ["AUE", "END"] => Instr::TpAueEnd,
                 _ => return Err(format!("unknown fold {l}")),
             };
             same_as_rendered(ctx, &f, &ins, block, &mut vel)?;
             if matches!(
                 ins,
-                Instr::HomeMove { .. } | Instr::Finish | Instr::Done | Instr::VwMakro15
+                Instr::HomeMove { .. } | Instr::Finish | Instr::Done | Instr::TpMakro15
             ) {
                 seen_op = true;
             }

@@ -961,6 +961,8 @@ pub const CONSUMER_LEVEL: u32 = 3;
 pub const HOOK_CONTRACT: &str = "factoryos/hook@1";
 /// The capabilities of a cell driven through [`HOOK_CONTRACT`] (E9), sorted.
 pub const HOOK_CAPABILITIES: [&str; 6] = ["check.hook", "deploy.head.hook", "deploy.robot.hook", "live.head.exec", "live.robot.exec", "runtime.hook"];
+/// The robots' live PLC interlock I/O (over Zenoh), a capability shared with the backend and the cell templates.
+pub const CAP_LIVE_ROBOT_INTERLOCK: &str = "live.robot.plc-zenoh";
 /// The capability vocabulary (docs/tasks/cell-templates.md §4.2), sorted.
 pub const CAPABILITIES: [&str; 18] = [
     "archive",
@@ -975,7 +977,7 @@ pub const CAPABILITIES: [&str; 18] = [
     "live.head.exec",
     "live.head.opcua",
     "live.robot.exec",
-    "live.robot.vass-zenoh",
+    CAP_LIVE_ROBOT_INTERLOCK,
     "offmode.stop",
     "restore",
     "runtime.codesys",
@@ -996,7 +998,7 @@ pub fn legacy_capabilities(runtime: &str, ide: Option<&str>) -> Vec<&'static str
             "deploy.robot.kss",
             "ide.dcv",
             "live.head.opcua",
-            "live.robot.vass-zenoh",
+            CAP_LIVE_ROBOT_INTERLOCK,
             "offmode.stop",
             "restore",
             "runtime.codesys",
@@ -1007,7 +1009,7 @@ pub fn legacy_capabilities(runtime: &str, ide: Option<&str>) -> Vec<&'static str
     if ide == Some(IDE_EC2) {
         caps.push("ide.dcv");
     }
-    caps.extend(["live.head.opcua", "live.robot.vass-zenoh", "runtime.codesys", "smartpad"]);
+    caps.extend(["live.head.opcua", CAP_LIVE_ROBOT_INTERLOCK, "runtime.codesys", "smartpad"]);
     caps
 }
 
@@ -2046,11 +2048,11 @@ mod template_tests {
         assert!(no_cost.available && no_cost.consumer.ops.is_empty() && no_cost.cost.running_usd_per_hour == 0.0);
 
         let status = serde_json::json!({
-            "id": "eks-codesys-kuka", "version": "1.0.0", "sha256": "5a1b25bfe8e1f22af82945b9d35752a379d947474033c4571b63d1ddc0870658",
+            "id": "eks-codesys-kuka", "version": "1.0.0", "sha256": "5a1b25bfe8e1f22af82945b9d35752a379d947474033c4571b63d1ddc0870658", // pragma: allowlist secret
             "source": "s3", "channel": "stable", "launch": 7,
             "parameters": {"ide": "container", "networks": [{"name": "n1", "robots": 4}], "offMode": "terminate"},
             "capabilities": ["check.kss-config", "deploy.head.codesys-mcp", "deploy.robot.kss", "live.head.opcua",
-                "live.robot.vass-zenoh", "runtime.codesys", "smartpad"],
+                CAP_LIVE_ROBOT_INTERLOCK, "runtime.codesys", "smartpad"],
             "consumer": {"deploy": {"stages": ["projects", "deploy", "krl", "start"]}, "build": {}, "ops": [], "e2e": {}},
             "semantics": {"n2/plcHost": "head-plc", "n1/plcHost": "head-plc", "n1/kukaVc1": "robot-controller", "compile": "compile"}
         });

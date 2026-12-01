@@ -336,7 +336,7 @@ mod tests {
 
     #[test]
     fn the_kr240_maps_a1_to_a6_in_order() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/jam2/kr240r2900__sticktool/kr240r2900__sticktool.urdf");
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/jam2/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf");
         let m = UrdfModel::load(&path).unwrap();
         assert_eq!(m.root_link(), "World");
         assert_eq!(names(m.actuated_joints()), ["joint_a1", "joint_a2", "joint_a3", "joint_a4", "joint_a5", "joint_a6"]);
@@ -358,7 +358,7 @@ mod tests {
         let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/catalogue");
         for rel in [
             "urdf-robot-collection/kr240r2900/kr240r2900.urdf",
-            "urdf-tool-collection/sticktool/sticktool.urdf",
+            "urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf",
             "urdf-fixture-collection/weld_cube/weld_cube.urdf",
             "urdf-fixture-collection/weld_fixture_box/weld_fixture_box.urdf",
             "product-collection/weld_cube_urdf/urdf/weld_cube.urdf",

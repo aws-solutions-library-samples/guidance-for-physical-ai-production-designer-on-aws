@@ -290,7 +290,7 @@ fn options_json_lists_targets_and_defaults() {
     assert_eq!(v["robot_languages"][0]["label"], "KUKA KRL");
     assert_eq!(v["robot_languages"][1]["implemented"], false);
     assert_eq!(v["profiles"][0]["id"], "sim");
-    assert_eq!(v["profiles"][1]["id"], "vw-ks24");
+    assert_eq!(v["profiles"][1]["id"], plan2cell::Profile::TechPkg.name());
     assert_eq!(v["defaults"]["job_number"], "word_le");
     assert_eq!(v["defaults"]["opcua_symbols"], false);
     assert_eq!(v["defaults"]["plc_dialect"], "codesys");

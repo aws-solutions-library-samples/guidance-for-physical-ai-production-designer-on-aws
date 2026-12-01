@@ -315,32 +315,32 @@ fn folge_end_publishes_progfinished_before_progrunning_drops() {
     assert_eq!(sps.matches("BT_O_FIN=").count(), 1);
 }
 
-// ───────────────────────────── profile vw-ks24 ─────────────────────────────
+// ───────────────────────────── profile techpkg ─────────────────────────────
 
-fn vw_opts() -> Options {
+fn techpkg_opts() -> Options {
     Options {
-        profile: bt2krl::Profile::VwKs24,
+        profile: bt2krl::Profile::TechPkg,
         ..Default::default()
     }
 }
 
 #[test]
-fn vw_ks24_uses_the_vw_interlocks_and_template() {
-    let g = bt2krl::generate(&welding(), &vw_cfg(), &vw_opts()).unwrap();
+fn techpkg_uses_the_techpkg_interlocks_and_template() {
+    let g = bt2krl::generate(&welding(), &techpkg_cfg(), &techpkg_opts()).unwrap();
     let src = file(&g, "robot1/KRC/R1/Folgen/folge11.src");
-    // The VW template, in order.
+    // The tech-package template, in order.
     let order = [
-        "VW(#VW_AUE_INIT,TRUE)",
+        "TP(#TP_AUE_INIT,TRUE)",
         "PENTER:",
-        "VW(#VW_INIT,TRUE)",
+        "TP(#TP_INIT,TRUE)",
         "PTP P0",
-        "VW(#VW_AUE_WAIT,TRUE )",
+        "TP(#TP_AUE_WAIT,TRUE )",
         "GOTO PEXIT",
         "SEL_RES=SELECT(#MAKRO,50,TRUE,,,,,FALSE)",
         "BT_PKTNR=1",
         "SEL_RES=SELECT(#MAKRO,15,TRUE,,,,,FALSE)",
         "BT_PKTNR=0",
-        "VW(#VW_AUE_END,TRUE)",
+        "TP(#TP_AUE_END,TRUE)",
         "GOTO PENTER",
         "PEXIT:",
     ];
@@ -365,7 +365,7 @@ fn vw_ks24_uses_the_vw_interlocks_and_template() {
             "$CYCFLAG[254]=($CYCFLAG[30] AND $IN[41]) AND $CYCFLAG[255] OR ($TIMER[61]<0)"
         )
     );
-    assert!(src.contains("VW(#FB_CHECK,TRUE)"));
+    assert!(src.contains("TP(#FB_CHECK,TRUE)"));
     // No sim signals, no home Folge, no bt_cell / bt_sps.
     assert!(!src.contains("BT_STEP") && !src.contains("BT_RUN"));
     assert!(g.output.get("robot1/KRC/R1/Folgen/folge125.src").is_none());
@@ -377,23 +377,23 @@ fn vw_ks24_uses_the_vw_interlocks_and_template() {
         cell.contains("OPTIONAL PATCH") && cell.contains("CASE 11") && cell.contains("FOLGE11()")
     );
     assert!(file(&g, "robot1/patches/KRC/R1/System/$config.dat").contains("OPTIONAL PATCH"));
-    // The .dat declares the VW externals and keeps E-axis-free AXIS points.
+    // The .dat declares the tech-package externals and keeps E-axis-free AXIS points.
     let dat = file(&g, "robot1/KRC/R1/Folgen/folge11.dat");
-    assert!(dat.contains("EXT VW (VW_COMMAND") && dat.contains("EXTFCT INT SELECT"));
+    assert!(dat.contains("EXT TP (TP_COMMAND") && dat.contains("EXTFCT INT SELECT"));
     assert!(dat.contains("DECL AXIS P0={A1 0.0,A2 -90.0,A3 90.0,A4 0.0,A5 0.0,A6 0.0}"));
 }
 
 #[test]
-fn vw_ks24_folge_names_resolve_on_a_ks24_controller() {
-    // KSS compile check by name (error 2137 "name unknown", seen on the VW port of the KUKA
-    // virtual controllers for P_PktNr_SPS, which is local to vw_usr_r): every plain name of the
+fn techpkg_folge_names_resolve_on_a_production_controller() {
+    // KSS compile check by name (error 2137 "name unknown", seen on the tech-package port of the KUKA
+    // virtual controllers for P_PktNr_SPS, which is local to techpkg_usr_r): every plain name of the
     // production Folge is a KRL keyword, declared by its .dat, by bt_config.dat (merged into
-    // $config.dat), a label, or one of the VW package's $config.dat globals
+    // $config.dat), a label, or one of the tech package's $config.dat globals
     // (bt2krl::names, the check plan2cell's deployability check runs on every export).
     for plan_id_byte in [0u8, 12] {
-        let mut c = vw_cfg();
-        c.vw_ks24.plan_id_byte = plan_id_byte;
-        let g = bt2krl::generate(&welding(), &c, &vw_opts()).unwrap();
+        let mut c = techpkg_cfg();
+        c.techpkg.plan_id_byte = plan_id_byte;
+        let g = bt2krl::generate(&welding(), &c, &techpkg_opts()).unwrap();
         for ns in ["robot1", "robot2"] {
             let src = file(&g, &format!("{ns}/KRC/R1/Folgen/folge11.src"));
             let files: Vec<(String, &str)> = g
@@ -404,14 +404,14 @@ fn vw_ks24_folge_names_resolve_on_a_ks24_controller() {
                 .collect();
             let unknown = bt2krl::names::unknown_names(
                 files.iter().map(|(p, t)| (p.as_str(), *t)),
-                &bt2krl::names::bundled_globals("vw-ks24"),
+                &bt2krl::names::bundled_globals("techpkg"),
             );
             assert!(
                 unknown.is_empty(),
-                "{ns} (plan_id_byte {plan_id_byte}): names a KS24 controller does not declare globally: {unknown:?}"
+                "{ns} (plan_id_byte {plan_id_byte}): names a production controller does not declare globally: {unknown:?}"
             );
             let cfgdat = file(&g, &format!("{ns}/KRC/R1/System/bt_config.dat"));
-            assert!(!src.contains(bt2krl::vw::STEP_SIGNAL_VW), "{ns}");
+            assert!(!src.contains(bt2krl::techpkg::STEP_SIGNAL_TECHPKG), "{ns}");
             assert!(
                 cfgdat.contains("SIGNAL BT_PKTNR $OUT[97] TO $OUT[112]"),
                 "{ns}: {cfgdat}"
@@ -441,15 +441,15 @@ fn sim_names_resolve_on_a_stock_controller() {
 }
 
 #[test]
-fn vw_ks24_never_writes_a_reserved_signal() {
-    let g = bt2krl::generate(&welding(), &vw_cfg(), &vw_opts()).unwrap();
+fn techpkg_never_writes_a_reserved_signal() {
+    let g = bt2krl::generate(&welding(), &techpkg_cfg(), &techpkg_opts()).unwrap();
     for (rel, text) in g.output.files() {
         if !rel.ends_with(".src") && !rel.ends_with(".dat") {
             continue;
         }
         for line in text.split("\r\n") {
             let code = line.split(';').next().unwrap_or("");
-            for (lo, hi) in bt2krl::vw::RESERVED_OUT {
+            for (lo, hi) in bt2krl::techpkg::RESERVED_OUT {
                 for a in lo..=hi {
                     assert!(
                         !code.contains(&format!("$OUT[{a}]")),
@@ -462,7 +462,7 @@ fn vw_ks24_never_writes_a_reserved_signal() {
 }
 
 #[test]
-fn vw_ks24_refuses_the_permit_bit_and_blind_home() {
+fn techpkg_refuses_the_permit_bit_and_blind_home() {
     // Permit overflow: name the edges and refuse.
     let mut t = Tree::default();
     let root = seq(vec![
@@ -483,18 +483,18 @@ fn vw_ks24_refuses_the_permit_bit_and_blind_home() {
     let mut plc = bt2plc::Config::default();
     plc.protocol.max_zones = 1;
     let permit = programs(&t.envelope(root), &plc);
-    let e = bt2krl::generate(&permit, &vw_cfg(), &vw_opts()).unwrap_err();
+    let e = bt2krl::generate(&permit, &techpkg_cfg(), &techpkg_opts()).unwrap_err();
     assert_eq!(e.exit_code(), 1, "{e}");
     assert!(e.to_string().contains("no permit bit"), "{e}");
-    // A blind MoveHome cannot work on a VW controller.
+    // A blind MoveHome cannot work on a production controller.
     let mut t = Tree::default();
     let root = seq(vec![t.exec("robot1", "A1", 1.0), t.blind_home("robot1")]);
     let blind = programs(&t.envelope(root), &bt2plc::Config::default());
-    let mut vwc = vw_cfg();
-    for r in &mut vwc.robots {
+    let mut tpc = techpkg_cfg();
+    for r in &mut tpc.robots {
         r.interlocks.clear(); // this tree has no zones
     }
-    let e = bt2krl::generate(&blind, &vwc, &vw_opts()).unwrap_err();
+    let e = bt2krl::generate(&blind, &tpc, &techpkg_opts()).unwrap_err();
     assert_eq!(e.exit_code(), 1, "{e}");
     assert!(e.to_string().contains("blind"), "{e}");
     // sim accepts both.
@@ -502,27 +502,27 @@ fn vw_ks24_refuses_the_permit_bit_and_blind_home() {
 }
 
 #[test]
-fn vw_ks24_interlock_map_is_checked() {
-    let mut c = vw_cfg();
+fn techpkg_interlock_map_is_checked() {
+    let mut c = techpkg_cfg();
     // A zone without an entry.
     c.robots[0].interlocks.remove("IL02");
-    let e = bt2krl::generate(&welding(), &c, &vw_opts()).unwrap_err();
+    let e = bt2krl::generate(&welding(), &c, &techpkg_opts()).unwrap_err();
     assert_eq!(e.exit_code(), 3, "{e}");
     // Two zones on one index.
-    let mut c = vw_cfg();
+    let mut c = techpkg_cfg();
     c.robots[0].interlocks.insert("IL02".into(), 1);
-    let e = bt2krl::generate(&welding(), &c, &vw_opts()).unwrap_err();
+    let e = bt2krl::generate(&welding(), &c, &techpkg_opts()).unwrap_err();
     assert!(e.to_string().contains("is used by"), "{e}");
     // An index outside 1..=16.
-    let mut c = vw_cfg();
+    let mut c = techpkg_cfg();
     c.robots[0].interlocks.insert("IL02".into(), 17);
     assert!(c.validate().is_err());
     // The default map numbers the zones in name order.
-    let mut c = vw_cfg();
+    let mut c = techpkg_cfg();
     for r in &mut c.robots {
         r.interlocks.clear();
     }
-    let g = bt2krl::generate(&welding(), &c, &vw_opts()).unwrap();
+    let g = bt2krl::generate(&welding(), &c, &techpkg_opts()).unwrap();
     let src = file(&g, "robot1/KRC/R1/Folgen/folge11.src");
     assert!(
         src.contains("$OUT[81]=TRUE ; request V1") && src.contains("$OUT[82]=TRUE ; request V2")
@@ -530,9 +530,9 @@ fn vw_ks24_interlock_map_is_checked() {
 }
 
 #[test]
-fn vw_ks24_plan_id_is_optional() {
+fn techpkg_plan_id_is_optional() {
     // Configured: a free byte, a signal and a HALT guard.
-    let g = bt2krl::generate(&welding(), &vw_cfg(), &vw_opts()).unwrap();
+    let g = bt2krl::generate(&welding(), &techpkg_cfg(), &techpkg_opts()).unwrap();
     let cfgdat = file(&g, "robot1/KRC/R1/System/bt_config.dat");
     assert!(
         cfgdat.contains("SIGNAL BT_PLANID $IN[97] TO $IN[112]"),
@@ -546,25 +546,25 @@ fn vw_ks24_plan_id_is_optional() {
     let src = file(&g, "robot1/KRC/R1/Folgen/folge11.src");
     assert!(src.contains("IF BT_PLANID<>PLAN_ID THEN") && src.contains("HALT"));
     // Not configured: documented instead.
-    let mut c = vw_cfg();
-    c.vw_ks24.plan_id_byte = 0;
-    let g = bt2krl::generate(&welding(), &c, &vw_opts()).unwrap();
+    let mut c = techpkg_cfg();
+    c.techpkg.plan_id_byte = 0;
+    let g = bt2krl::generate(&welding(), &c, &techpkg_opts()).unwrap();
     assert!(!file(&g, "robot1/KRC/R1/Folgen/folge11.src").contains("BT_PLANID"));
     assert!(file(&g, "robot1/INSTALL.md").contains("**No PLAN_ID check.**"));
-    // A byte the VW standard uses is rejected.
-    let mut c = vw_cfg();
-    c.vw_ks24.plan_id_byte = 5;
+    // A byte the line's automation standard uses is rejected.
+    let mut c = techpkg_cfg();
+    c.techpkg.plan_id_byte = 5;
     assert!(c.validate().is_err());
 }
 
 #[test]
-fn vw_ks24_weld_call_and_makro_switches() {
-    let mut c = vw_cfg();
-    c.vw_ks24.weld_call = "SEL_RES=SELECT(#MAKRO,580,TRUE,,,,,FALSE)".into();
-    c.vw_ks24.makro15 = 0;
-    c.vw_ks24.makro0 = false;
-    c.vw_ks24.makro50 = false;
-    let g = bt2krl::generate(&welding(), &c, &vw_opts()).unwrap();
+fn techpkg_weld_call_and_makro_switches() {
+    let mut c = techpkg_cfg();
+    c.techpkg.weld_call = "SEL_RES=SELECT(#MAKRO,580,TRUE,,,,,FALSE)".into();
+    c.techpkg.makro15 = 0;
+    c.techpkg.makro0 = false;
+    c.techpkg.makro50 = false;
+    let g = bt2krl::generate(&welding(), &c, &techpkg_opts()).unwrap();
     let src = file(&g, "robot1/KRC/R1/Folgen/folge11.src");
     assert!(src.contains("SEL_RES=SELECT(#MAKRO,580,TRUE,,,,,FALSE)"));
     assert!(
@@ -581,9 +581,9 @@ fn vw_ks24_weld_call_and_makro_switches() {
         .count();
     assert_eq!((welds, src.matches("MAKRO,580").count()), (6, 6));
     // use_makro20 replaces the inline handshake with the macro call.
-    let mut c = vw_cfg();
-    c.vw_ks24.use_makro20 = true;
-    let g = bt2krl::generate(&welding(), &c, &vw_opts()).unwrap();
+    let mut c = techpkg_cfg();
+    c.techpkg.use_makro20 = true;
+    let g = bt2krl::generate(&welding(), &c, &techpkg_opts()).unwrap();
     let src = file(&g, "robot1/KRC/R1/Folgen/folge11.src");
     assert!(src.contains("SEL_RES=SELECT(#MAKRO,20,TRUE,,,,,FALSE)"));
     assert!(!src.contains("$OUT[41]=$OUT[41] OR $OUT[81]"));
@@ -596,7 +596,7 @@ fn the_motion_time_estimates_match_the_plan_within_10_percent() {
     for (sample, cfg, opts) in [
         ("welding_cell_2_small", test_cfg(), Options::default()),
         ("cell_2robot", test_cfg(), Options::default()),
-        ("welding_cell_2_small", vw_cfg(), vw_opts()),
+        ("welding_cell_2_small", techpkg_cfg(), techpkg_opts()),
     ] {
         let programs = bt2krl::load_bt2plc_dir(&plc_dir(sample)).unwrap();
         let g = bt2krl::generate(&programs, &cfg, &opts).unwrap();

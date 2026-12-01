@@ -14,9 +14,9 @@ NAMESPACE GVL_IO
  *     "8 safe digital inputs" channels  -> GVL_IO.bySafeIn0..bySafeIn7
  *     "8 safe digital outputs" channels -> GVL_IO.bySafeOut0..bySafeOut7
  *
- *   VASS_DIO256 (Slot 2):
- *     Input channel  -> GVL_IO.aVassInputData
- *     Output channel -> GVL_IO.aVassOutputData
+ *   PLC_DIO256 (Slot 2):
+ *     Input channel  -> GVL_IO.aPlcInputData
+ *     Output channel -> GVL_IO.aPlcOutputData
  *)
 
 {attribute 'qualified_only'}
@@ -48,14 +48,14 @@ VAR_GLOBAL
     bySafeOut7      : BYTE;     (* Safe output byte 7: User *)
 
     (* ========================================================================
-       SLOT 2 - DIO256 VASS Telegram
+       SLOT 2 - DIO256 PLC Telegram
        32 bytes per direction as arrays
        ======================================================================== *)
 
-    (* VASS Inputs: Robot -> PLC (32 bytes) *)
-    aVassInputData      : ARRAY[0..31] OF BYTE;
+    (* PLC Inputs: Robot -> PLC (32 bytes) *)
+    aPlcInputData       : ARRAY[0..31] OF BYTE;
 
-    (* VASS Outputs: PLC -> Robot (32 bytes) *)
-    aVassOutputData     : ARRAY[0..31] OF BYTE;
+    (* PLC Outputs: PLC -> Robot (32 bytes) *)
+    aPlcOutputData      : ARRAY[0..31] OF BYTE;
 END_VAR
 END_NAMESPACE

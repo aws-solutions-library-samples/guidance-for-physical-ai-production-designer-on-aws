@@ -316,7 +316,7 @@ mod tests {
     fn plan2cells_report_reads_as_a_deploy_check() {
         let report = serde_json::json!({
             "schema": "plan2cell/deploy-check@1", "export": "/x", "cell_id": "scene_fit", "plan_id": "16#A1BE",
-            "profile": "vw-ks24", "ok": false, "fails": 1, "warns": 0, "elapsed_s": 0.1,
+            "profile": "techpkg", "ok": false, "fails": 1, "warns": 0, "elapsed_s": 0.1,
             "rules": [{"id": "cell.network", "title": "Head PLC network", "scope": "cell", "status": "fail",
                        "message": "gateway none", "hint": "Hardware Configuration: Network → Gateway 192.168.100.1",
                        "fixes": [{"kind": "hardware", "field": "network.gateway", "value": "192.168.100.1"}]},

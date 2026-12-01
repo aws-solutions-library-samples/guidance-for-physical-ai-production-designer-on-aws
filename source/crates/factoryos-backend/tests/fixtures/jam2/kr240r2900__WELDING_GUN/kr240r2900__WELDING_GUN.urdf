@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Trimmed from the Robo Dresser's kr240r2900__WELDING_GUN (release catalogue): the chain, the tool visuals and its tcp frame only, no meshes. -->
+<robot name="robot__WELDING_GUN">
+  <reach_envelope max_radius_2d="3.2774337444" volume_3d="88.759731603" hull_mesh="./meshes/3dreach/reach_envelope.obj"/>
+  <link name="World"/>
+  <link name="like_kr240r2900_base_link">
+  </link>
+  <link name="like_kr240r2900_link_1">
+  </link>
+  <link name="like_kr240r2900_link_2">
+  </link>
+  <link name="like_kr240r2900_link_3">
+  </link>
+  <link name="like_kr240r2900_link_4">
+  </link>
+  <link name="like_kr240r2900_link_5">
+  </link>
+  <link name="like_kr240r2900_link_6">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 3.1415927"/>
+      <geometry>
+        <mesh filename="./meshes/robot/like_kr240r2900_link_6_visuals_link_6_Scene_mesh.obj" scale="1 1 1"/>
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.239674491 0 0" rpy="0 1.5707963268 3.1415926536"/>
+      <geometry>
+        <mesh filename="./meshes/tool/housing.obj" scale="1 1 1"/>
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.239674491 0 0" rpy="0 1.5707963268 3.1415926536"/>
+      <geometry>
+        <mesh filename="./meshes/tool/barrel.obj" scale="1 1 1"/>
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.239674491 0 0" rpy="0 1.5707963268 3.1415926536"/>
+      <geometry>
+        <mesh filename="./meshes/tool/tip.obj" scale="1 1 1"/>
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.239674491 0 0" rpy="0 1.5707963268 3.1415926536"/>
+      <geometry>
+        <mesh filename="./meshes/tool/contact_arm.obj" scale="1 1 1"/>
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="-0.239674491 0 0" rpy="0 1.5707963268 3.1415926536"/>
+      <geometry>
+        <mesh filename="./meshes/tool/mount_adapter.obj" scale="1 1 1"/>
+      </geometry>
+    </visual>
+  </link>
+  <link name="tcp"/>
+  <joint name="joint_a1" type="revolute">
+    <origin xyz="0 0 0.860625" rpy="3.1415927 0 3.1415927"/>
+    <parent link="like_kr240r2900_base_link"/>
+    <child link="like_kr240r2900_link_1"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.2288591" upper="3.2288591" effort="340282346638528859811704183484516925440" velocity="2.7227136"/>
+  </joint>
+  <joint name="joint_a2" type="revolute">
+    <origin xyz="-0.44625 0 0" rpy="3.1415927 0 3.1415927"/>
+    <parent link="like_kr240r2900_link_1"/>
+    <child link="like_kr240r2900_link_2"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.7052601" upper="0.6108652" effort="340282346638528859811704183484516925440" velocity="2.7227136"/>
+  </joint>
+  <joint name="joint_a3" type="revolute">
+    <origin xyz="1.46625 0 0" rpy="0 0 0"/>
+    <parent link="like_kr240r2900_link_2"/>
+    <child link="like_kr240r2900_link_3"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.268928" upper="2.687807" effort="340282346638528859811704183484516925440" velocity="2.7227136"/>
+  </joint>
+  <joint name="joint_a4" type="revolute">
+    <origin xyz="1.2750001 0 -0.052275" rpy="0 0 3.1415927"/>
+    <parent link="like_kr240r2900_link_3"/>
+    <child link="like_kr240r2900_link_4"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-6.1086524" upper="6.1086524" effort="340282346638528859811704183484516925440" velocity="5.759586"/>
+  </joint>
+  <joint name="joint_a5" type="revolute">
+    <origin xyz="0 0 0" rpy="0 0 3.1415927"/>
+    <parent link="like_kr240r2900_link_4"/>
+    <child link="like_kr240r2900_link_5"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.268928" upper="2.268928" effort="340282346638528859811704183484516925440" velocity="5.759586"/>
+  </joint>
+  <joint name="joint_a6" type="revolute">
+    <origin xyz="0 0 0" rpy="0 0 3.1415927"/>
+    <parent link="like_kr240r2900_link_5"/>
+    <child link="like_kr240r2900_link_6"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-6.1086524" upper="6.1086524" effort="340282346638528859811704183484516925440" velocity="10.7337749"/>
+  </joint>
+  <joint name="root_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="World"/>
+    <child link="like_kr240r2900_base_link"/>
+    <axis xyz="1 0 0"/>
+  </joint>
+  <joint name="tcp_joint" type="fixed">
+    <origin xyz="-0.490610491 0 -0.297314" rpy="0 -1.5707963268 -0"/>
+    <parent link="like_kr240r2900_link_6"/>
+    <child link="tcp"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+</robot>

@@ -44,7 +44,7 @@ subset below. Every rule was probed against trust (see `docs/TRUST.md` and the p
 8. Avoid identifiers that are keywords in either dialect (`by`, `on`, `at`, `to`, `do`, `of`, …).
 9. No methods, properties, actions, `REFERENCE TO`, `POINTER TO`, `__NEW`, `TIME()`, `CURRENT_DT`, `//` comments.
    ASCII only, 4-space indent, `(* … *)` comments.
-10. Allowed and probed: FB instance arrays, struct member arrays with bit access (`stOut.aVassOut[0].1 := TRUE`),
+10. Allowed and probed: FB instance arrays, struct member arrays with bit access (`stOut.aPlcOut[0].1 := TRUE`),
     FB calls with struct/array inputs (incl. passing a whole GVL array), `R_TRIG`, `TON`, `RETURN`, `EXIT`,
     `FOR`/`WHILE`, `SEL`, `LIMIT`, `MIN`, `MAX`, `ABS`, `SHL`/`SHR`, `*_TO_*` integer/real conversions,
     `STRING(n)` compare/assign, array-of-struct initializers in non-CONSTANT VAR.
@@ -59,7 +59,7 @@ members `_x`, header block `(*\n * Name\n * description\n *)`, banner sections
   `SEL(a[0].1, …)`, `BOOL_TO_INT(a[0].1)` parse, type-check and compile in trust, but fault at runtime
   (`TypeMismatch` for an array-element bit, `NullReference` for a scalar bit). There is no source location,
   and the resource is faulted for every later cycle. First decode the bit into a BOOL variable
-  (`_bCmdReset := aVassOutputData[0].5; _rtrigReset(CLK := _bCmdReset);`). Compound expressions
+  (`_bCmdReset := aPlcOutputData[0].5; _rtrigReset(CLK := _bCmdReset);`). Compound expressions
   (`a[0].0 AND b`, `NOT a[0].1`, `(a[0].1)`), IF conditions and plain assignments (`b := a[0].1`,
   `a[0].1 := b`) work.
 - **Untyped integer literals must fit in DINT** (device templates). `ud := 4000000000`, `ud < 4000000000` and
@@ -70,7 +70,7 @@ members `_x`, header block `(*\n * Name\n * description\n *)`, banner sections
   probe never got to compile). `a : ARRAY[1..2] OF TON;` (also `R_TRIG`, user FBs, in a PROGRAM or an FB)
   passes parse and type check but fails the bytecode compile with "PROGRAM init error: init failed for
   X.a: type mismatch" (trust-runtime materialises array defaults per element and has no FunctionBlock case).
-  Portable forms: one named instance per element (`{{#robots}}fbRobot_{{r.tag}} : FB_VassRobot;{{/robots}}`,
+  Portable forms: one named instance per element (`{{#robots}}fbRobot_{{r.tag}} : FB_PlcRobot;{{/robots}}`,
   called in a robots block, outputs copied into plain arrays for the FOR loops), and for timer arrays
   TIME stamps of one free-running clock: `_tonClock(IN := TRUE, PT := T#1H); _tNow := _tBase + _tonClock.ET;`
   (restart and add to `_tBase` when Q), start `_atStart[i] := _tNow;`, expired
@@ -90,8 +90,8 @@ members `_x`, header block `(*\n * Name\n * description\n *)`, banner sections
 - **Keywords are case-insensitive, also inside Hungarian names** (rule 8): `aT` (array of TIME) is `AT`,
   `bY` is `BY`; both give parse errors far from the cause ("expected variable name", "expected field name").
 - Verified OK in trust (head templates, incl. runtime): element writes into nested locals / own outputs
-  (`astOut[r].aVassOut[GVL_Cell.GRANT_BYTE] := ...`, `_astIn[1].abySafeIn[0] := GVL_IO.bySafeIn0_R1;`),
-  whole-array copies between GVL, FB outputs and struct members (`GVL_IO.aOut_R1 := fbCell.astOut[1].aVassOut;`),
+  (`astOut[r].aPlcOut[GVL_Cell.GRANT_BYTE] := ...`, `_astIn[1].abySafeIn[0] := GVL_IO.bySafeIn0_R1;`),
+  whole-array copies between GVL, FB outputs and struct members (`GVL_IO.aOut_R1 := fbCell.astOut[1].aPlcOut;`),
   `=>` output binding, `FOR ... TO 1 BY -1`, CASE with comma-separated enum labels, `WORD_TO_INT(WORD#40000)`
   (no runtime fault), `TIME - TIME`, `TIME + TIME`, TIME comparisons, `T#1H` / `T#24H`, `SEL` on TIME,
   a TIME field of a GVL array-of-struct element compared with / assigned to a local

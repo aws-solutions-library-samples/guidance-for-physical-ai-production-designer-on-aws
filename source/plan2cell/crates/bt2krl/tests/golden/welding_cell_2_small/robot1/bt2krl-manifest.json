@@ -21,39 +21,39 @@
   "files": [
     {
       "path": "INSTALL.md",
-      "fnv1a64": "0d6b1c287f9a80e2"
+      "fnv1a64": "16d9ed654f421a6c"
     },
     {
       "path": "KRC/R1/Folgen/folge11.dat",
-      "fnv1a64": "9a328ca4c6620ca9"
+      "fnv1a64": "6bc5a1c26d360ff9"
     },
     {
       "path": "KRC/R1/Folgen/folge11.src",
-      "fnv1a64": "f407db3b36e2a905"
+      "fnv1a64": "f407e859ead0c339"
     },
     {
       "path": "KRC/R1/Folgen/folge125.dat",
-      "fnv1a64": "e97ba42ebd4e2c58"
+      "fnv1a64": "7a69099597e9c480"
     },
     {
       "path": "KRC/R1/Folgen/folge125.src",
-      "fnv1a64": "a728148b30313cf2"
+      "fnv1a64": "ba4af7d7d857e282"
     },
     {
       "path": "KRC/R1/Program/bt_cell.dat",
-      "fnv1a64": "97399d5371d14d5f"
+      "fnv1a64": "707906c88fffd0e7"
     },
     {
       "path": "KRC/R1/Program/bt_cell.src",
-      "fnv1a64": "806c00e96c2ff1ba"
+      "fnv1a64": "ca17f47309ac5d8e"
     },
     {
       "path": "KRC/R1/System/bt_config.dat",
-      "fnv1a64": "b250c35e26658f1a"
+      "fnv1a64": "54afb39bc92a7dc8"
     },
     {
       "path": "KRC/R1/System/bt_sps.src",
-      "fnv1a64": "f5d0284440b5426c"
+      "fnv1a64": "24a242affec3113c"
     }
   ],
   "ops": [

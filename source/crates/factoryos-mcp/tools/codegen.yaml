@@ -6,7 +6,7 @@
   title: Export options
   method: GET
   path: /api/v1/codegen/options
-  description: The export's choices (profiles sim / vw-ks24, PLC dialects, robot languages) and their defaults.
+  description: The export's choices (profiles sim / techpkg, PLC dialects, robot languages) and their defaults.
 
 - name: codegen_build
   title: Export PLC and robot code
@@ -15,7 +15,7 @@
     type: object
     properties:
       plan: {type: string, description: "A plan of the active cell (cell_plans path, or its name)."}
-      profile: {type: string, description: "sim or vw-ks24."}
+      profile: {type: string, description: "sim or techpkg (the line's robot tech package)."}
       plcDialect: {type: string, description: "codesys, tia-scl or plcopen-xml."}
       robotLanguage: {type: string, description: "krl."}
       robotSim: {type: boolean, description: "Also the CODESYS robot simulators."}
@@ -94,7 +94,7 @@
     type: object
     properties:
       cell: {type: string}
-      profile: {type: string, enum: [sim, vw-ks24]}
+      profile: {type: string, enum: [sim, techpkg]}
       robots: {type: array, items: {type: string}, description: "The plan's robot namespaces (default robot1, robot2)."}
       overwrite: {type: boolean}
   description: |

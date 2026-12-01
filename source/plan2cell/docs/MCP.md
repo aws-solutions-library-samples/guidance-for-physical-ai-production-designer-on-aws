@@ -36,7 +36,7 @@ Common arguments:
 | `plan_path` / `plan_text` (+ `plan_name`) | the plan file relative to the root, or its text (exactly one) |
 | `blackboard_path` | blackboard JSON for a plain BT.CPP XML tree |
 | `config_path` / `config_toml` | `plan2cell.toml` relative to the root, or its text (at most one) |
-| `profile` | `sim` or `vw-ks24` |
+| `profile` | `sim` or `techpkg` |
 | `plc` | `codesys` or `none` |
 | `robot_sim`, `krl`, `st_check`, `strict` | booleans |
 | `krl_robots` | list of robot namespaces |

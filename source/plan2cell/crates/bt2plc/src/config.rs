@@ -16,7 +16,7 @@ use crate::error::{Error, Result};
 pub enum JobNumber {
     /// Folge number as WORD little-endian in bytes 2-3 (deployed simulator).
     WordLe,
-    /// Folge number in byte 2, byte 3 reserved (real KUKA VASS captures).
+    /// Folge number in byte 2, byte 3 reserved (real KUKA captures).
     Byte,
 }
 
@@ -27,26 +27,28 @@ pub enum Profile {
     /// The device-simulator telegram: step/REQUEST/GRANT/PLAN_ID in free bytes, 4-phase
     /// handshake, blind HOME Folge (docker simulation, plain KSS controllers).
     Sim,
-    /// VW KS24 robots: `PRG_NR`/`SRB`/`PRG_NR_REFL`/Folge-end, the standard robot interlocks
+    /// The line's production robots (robot tech package): `PRG_NR`/`SRB`/`PRG_NR_REFL`/Folge-end, the standard robot interlocks
     /// A41-56 / A81-96, op index on `P_PktNr_SPS`, no permit bit, no blind homing.
-    VwKs24,
+    #[serde(rename = "techpkg")]
+    #[value(name = "techpkg")]
+    TechPkg,
 }
 
 impl Profile {
     pub fn name(self) -> &'static str {
         match self {
             Profile::Sim => "sim",
-            Profile::VwKs24 => "vw-ks24",
+            Profile::TechPkg => "techpkg",
         }
     }
 
-    pub fn is_vw(self) -> bool {
-        self == Profile::VwKs24
+    pub fn is_techpkg(self) -> bool {
+        self == Profile::TechPkg
     }
 }
 
-/// VW KS24 signal indices the head PLC uses (`samples-config.md`, `vw_usr_s.dat`).
-pub mod vw_ks24 {
+/// Tech package signal indices the head PLC uses (`samples-config.md`, `techpkg_usr_s.dat`).
+pub mod techpkg {
     /// `O_R_Bereit`: robot ready.
     pub const READY_OUT: u16 = 9;
     /// `I_R_Ant_Ein`: drives on (PLC -> robot).
@@ -71,12 +73,12 @@ pub mod vw_ks24 {
     pub const RELEASE_OUT: u16 = 41;
     /// First `$OUT` of the interlock requests A81-96.
     pub const REQUEST_OUT: u16 = 81;
-    /// First `$OUT` of `VW_FEH_BIN_A` (error code, 8 bits).
+    /// First `$OUT` of `TP_FEH_BIN_A` (error code, 8 bits).
     pub const ERROR_OUT: u16 = 225;
     /// Maximum number of interlocks per robot.
     pub const MAX_INTERLOCKS: u8 = 16;
     /// Start bytes for PLAN_ID (16 bits: the byte and the next): PLC -> robot bytes 12, 13, 14,
-    /// 17, 19, 23, 28, 29, 30 are unused by the VW KS24 standard on all 8 sample robots, and
+    /// 17, 19, 23, 28, 29, 30 are unused by the line's automation standard on all 8 sample robots, and
     /// only these four start a pair of two free bytes (byte 31 carries E249/E250).
     pub const FREE_IN_BYTES: [u8; 4] = [12, 13, 28, 29];
 }
@@ -198,7 +200,7 @@ pub struct CellCfg {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ProtocolCfg {
-    /// Robot-side protocol (`sim` or `vw-ks24`).
+    /// Robot-side protocol (`sim` or `techpkg`).
     pub profile: Profile,
     /// Robot -> PLC: WORD LE current op index (wCurrentStep).
     pub step_byte: u8,
@@ -373,7 +375,7 @@ pub struct RobotCfg {
     pub joint_offset_deg: Option<[f64; 6]>,
     /// Mapping preset instead of `joint_sign`/`joint_offset_deg` (not both).
     pub joint_map: Option<JointMapPreset>,
-    /// Profile `vw-ks24`: zone name -> VW interlock index (1..16). Shared with bt2krl, so both
+    /// Profile `techpkg`: zone name -> tech package interlock index (1..16). Shared with bt2krl, so both
     /// sides use one source of truth. Empty = zones in name order -> 1, 2, ...
     #[serde(default)]
     pub interlocks: std::collections::BTreeMap<String, u8>,
@@ -641,44 +643,44 @@ impl Config {
                 "max_zones must be 1..=31 (bit 31 of the DWORD is the permit bit)".into(),
             ));
         }
-        if p.profile.is_vw() {
-            if p.max_zones > vw_ks24::MAX_INTERLOCKS {
+        if p.profile.is_techpkg() {
+            if p.max_zones > techpkg::MAX_INTERLOCKS {
                 return Err(Error::Config(format!(
-                    "profile vw-ks24: max_zones must be <= {} (the VW standard has that many \
+                    "profile techpkg: max_zones must be <= {} (the line's automation standard has that many \
                      robot interlocks, and it has no permit bit)",
-                    vw_ks24::MAX_INTERLOCKS
+                    techpkg::MAX_INTERLOCKS
                 )));
             }
             if c.job_number != JobNumber::Byte {
                 return Err(Error::Config(
-                    "profile vw-ks24: job_number must be \"byte\" (PRG_NR is 8 bits, $IN[1..8])"
+                    "profile techpkg: job_number must be \"byte\" (PRG_NR is 8 bits, $IN[1..8])"
                         .into(),
                 ));
             }
             if c.prod_folge > 255 || c.home_folge > 255 {
                 return Err(Error::Config(
-                    "profile vw-ks24: Folge numbers must be 1..=255".into(),
+                    "profile techpkg: Folge numbers must be 1..=255".into(),
                 ));
             }
-            // The PLAN_ID check needs a telegram byte pair the VW standard does not use: the
+            // The PLAN_ID check needs a telegram byte pair the line's automation standard does not use: the
             // sim default (4-5) is $IN[33..48] on these robots, i.e. the Fertigmeldung
             // acknowledge and the partner interlock releases E41-48.
-            if p.plan_id_byte != 0 && !vw_ks24::FREE_IN_BYTES.contains(&p.plan_id_byte) {
+            if p.plan_id_byte != 0 && !techpkg::FREE_IN_BYTES.contains(&p.plan_id_byte) {
                 return Err(Error::Config(format!(
-                    "profile vw-ks24: plan_id_byte {} is used by the VW KS24 standard (bytes 4-5 \
+                    "profile techpkg: plan_id_byte {} is used by the line's automation standard (bytes 4-5 \
                      carry the partner interlock releases E41-48); set 0 (no PLAN_ID check) or \
                      a free PLC -> robot byte: {:?}",
                     p.plan_id_byte,
-                    vw_ks24::FREE_IN_BYTES
+                    techpkg::FREE_IN_BYTES
                 )));
             }
             for r in &self.robots {
                 for (z, &n) in &r.interlocks {
-                    if n == 0 || n > vw_ks24::MAX_INTERLOCKS {
+                    if n == 0 || n > techpkg::MAX_INTERLOCKS {
                         return Err(Error::Config(format!(
                             "robot {}: interlock {z} = {n} is outside 1..={}",
                             r.ns,
-                            vw_ks24::MAX_INTERLOCKS
+                            techpkg::MAX_INTERLOCKS
                         )));
                     }
                 }
@@ -694,12 +696,12 @@ impl Config {
             }
         } else if self.robots.iter().any(|r| !r.interlocks.is_empty()) {
             return Err(Error::Config(
-                "[[robot]] interlocks is only used by protocol.profile = \"vw-ks24\"".into(),
+                "[[robot]] interlocks is only used by protocol.profile = \"techpkg\"".into(),
             ));
         }
         // Robot -> PLC byte usage: status 0-3, step (2), error 10-11, joints 16-27, request (4).
-        // Profile vw-ks24 uses the VW signal map instead (fixed by the KS24 standard).
-        if p.profile.is_vw() {
+        // Profile techpkg uses the tech package signal map instead (fixed by the line's automation standard).
+        if p.profile.is_techpkg() {
             return self.validate_tail();
         }
         let mut used_in = [None::<&str>; 32];
@@ -808,7 +810,7 @@ fn claim<'a>(
     for slot in &mut map[start..start + len] {
         if let Some(other) = slot {
             return Err(Error::Config(format!(
-                "{what} overlaps {other} in the VASS telegram"
+                "{what} overlaps {other} in the PLC telegram"
             )));
         }
         *slot = Some(what);
@@ -863,16 +865,16 @@ mod tests {
     }
 
     #[test]
-    fn vw_profile_constraints() {
+    fn techpkg_profile_constraints() {
         let mut c = Config::default();
-        c.protocol.profile = Profile::VwKs24;
+        c.protocol.profile = Profile::TechPkg;
         // byte job numbers and at most 16 zones
         assert!(c.validate().is_err());
         c.cell.job_number = JobNumber::Byte;
         c.protocol.max_zones = 31;
         assert!(c.validate().is_err());
         c.protocol.max_zones = 16;
-        // PLAN_ID never on a byte the VW standard uses: the sim default 4-5 is E33-48 there
+        // PLAN_ID never on a byte the line's automation standard uses: the sim default 4-5 is E33-48 there
         // (Fertigmeldung acknowledge and the partner releases E41-48).
         assert_eq!(c.protocol.plan_id_byte, 4);
         let e = c.validate().unwrap_err().to_string();
@@ -898,7 +900,7 @@ mod tests {
         assert!(c.validate().is_err());
         c.robots[0].interlocks.remove("IL03");
         c.protocol.profile = Profile::Sim;
-        assert!(c.validate().is_err(), "interlocks must be vw-ks24 only");
+        assert!(c.validate().is_err(), "interlocks must be techpkg only");
     }
 
     #[test]

@@ -5,7 +5,7 @@
 //! ours), so the backend runs its binary (`bin/plan2cell` in a release, see
 //! [`crate::paths::plan2cell_binary`]) rather than linking it:
 //! * `plan2cell options --json`: what can be built, cached per binary (and its mtime); the
-//!   defaults the form starts from are its defaults with Factory OS's (profile vw-ks24,
+//!   defaults the form starts from are its defaults with Factory OS's (profile techpkg,
 //!   [`DEFAULT_PROFILE`]; on a plan2cell virtual cell `sim`, [`VIRTUAL_CELL_PROFILE`]) over them and
 //!   the active cell's plan2cell.toml on top;
 //! * `plan2cell build <plan> -c <dir>/plan2cell.toml -o <dir> --force --json ...`: one JSON report
@@ -67,10 +67,10 @@ const BUILDS_DIR: &str = "plan2cell/builds";
 /// The cell's own plan2cell.toml (hardware, robots, ...), the base of every build's.
 pub(crate) const BASE_CONFIG: &str = "plan2cell/plan2cell.toml";
 /// The export form's profile unless the cell's plan2cell.toml names one (plan2cell's own is `sim`).
-pub const DEFAULT_PROFILE: &str = "vw-ks24";
+pub const DEFAULT_PROFILE: &str = "techpkg";
 /// The export form's profile on a plan2cell virtual cell: its KUKA VCs run bt2krl's `sim` programs
-/// (bt_cell, bt_sps; the deploy resets sps.sub to the stock file, dropping the VW port's loop, which
-/// is what writes a vw-ks24 robot's status bits such as A13 O_R_Notaus: Start production ended in
+/// (bt_cell, bt_sps; the deploy resets sps.sub to the stock file, dropping the tech package port's loop,
+/// which is what writes a techpkg robot's status bits such as A13 O_R_Notaus: Start production ended in
 /// ERR_SAFETY_TIMEOUT).
 pub const VIRTUAL_CELL_PROFILE: &str = "sim";
 const BUILD_INFO: &str = "build.json";
@@ -225,7 +225,7 @@ impl CodegenService {
     }
 
     /// What can be built, with the defaults of the active cell (see [`CodegenOptions`]): Factory
-    /// OS's ([`factoryos_defaults`]: profile vw-ks24, `sim` on a virtual cell) over plan2cell's, the
+    /// OS's ([`factoryos_defaults`]: profile techpkg, `sim` on a virtual cell) over plan2cell's, the
     /// cell's plan2cell.toml on top.
     pub async fn options(&self) -> Result<CodegenOptions, HttpError> {
         let mut options = self.cli_options().await?;
@@ -608,8 +608,8 @@ fn read_inputs(dir: &Path) -> Option<InputHashes> {
     serde_json::from_value(value.get("inputs")?.clone()).ok()
 }
 
-/// Factory OS's defaults over plan2cell's (`defaults`): profile vw-ks24 (the VW KS24 robots of the
-/// cells it builds for, and the KSS port of the plan2cell KUKA VCs), with what plan2cell makes of it
+/// Factory OS's defaults over plan2cell's (`defaults`): profile techpkg (the line's production
+/// robots of the cells it builds for, and the KSS port of the plan2cell KUKA VCs), with what plan2cell makes of it
 /// anyway (job number `byte`, no robot simulator projects), if the binary offers it. On a plan2cell
 /// virtual cell: profile `sim` ([`VIRTUAL_CELL_PROFILE`]) without robot simulator projects (its
 /// robots are the KUKA VCs), with the OPC UA symbols the live view reads.
@@ -1360,7 +1360,7 @@ cat <<'JSON'
 {"schema":"plan2cell/options@1","generator":"plan2cell fake","st_check_available":true,
  "plc_dialects":[{"id":"codesys","label":"CODESYS V3.5","implemented":true},{"id":"twincat3","label":"Beckhoff TwinCAT 3","implemented":false}],
  "robot_languages":[{"id":"krl","label":"KUKA KRL","implemented":true},{"id":"rapid","label":"ABB RAPID","implemented":false}],
- "profiles":[{"id":"sim","label":"Simulation","implemented":true},{"id":"vw-ks24","label":"VW KS24","implemented":true}],
+ "profiles":[{"id":"sim","label":"Simulation","implemented":true},{"id":"techpkg","label":"Line robots","implemented":true}],
  "job_numbers":[{"id":"word_le","label":"WORD","implemented":true},{"id":"byte","label":"BYTE","implemented":true}],
  "defaults":{"profile":"sim","plc_dialect":"codesys","robot_language":"krl","robot_sim":true,"krl":true,"st_check":true,"strict":false,"job_number":"word_le","opcua_symbols":false}}
 JSON
@@ -1478,7 +1478,7 @@ JSON
         assert!(!options.plc_dialects[1].implemented);
         // Factory OS's defaults over plan2cell's (profile sim, word_le, robot simulators).
         let d = &options.defaults;
-        assert_eq!((d.profile.as_str(), d.job_number.as_str(), d.robot_sim), ("vw-ks24", "byte", false));
+        assert_eq!((d.profile.as_str(), d.job_number.as_str(), d.robot_sim), ("techpkg", "byte", false));
 
         let accepted = f.service.start(request("agentic_planner/plans/bt_ok.json")).await.unwrap();
         assert!(accepted.build_id.ends_with("-bt_ok"), "{}", accepted.build_id);
@@ -1726,8 +1726,8 @@ JSON
         // The cell's own profile still wins.
         let base = f.cell.join(BASE_CONFIG);
         std::fs::create_dir_all(base.parent().unwrap()).unwrap();
-        std::fs::write(&base, "[build]\nprofile = \"vw-ks24\"\n").unwrap();
-        assert_eq!(service.options().await.unwrap().defaults.profile, "vw-ks24");
+        std::fs::write(&base, "[build]\nprofile = \"techpkg\"\n").unwrap();
+        assert_eq!(service.options().await.unwrap().defaults.profile, "techpkg");
     }
 
     #[tokio::test]
@@ -1737,13 +1737,13 @@ JSON
         std::fs::create_dir_all(base.parent().unwrap()).unwrap();
         std::fs::write(
             &base,
-            "[build]\nprofile = \"vw-ks24\"\nstrict = true\nrobot_sim = false\n[plc.cell]\njob_number = \"byte\"\nprod_folge = 12\n[plc.opcua]\nsymbols = true\n",
+            "[build]\nprofile = \"techpkg\"\nstrict = true\nrobot_sim = false\n[plc.cell]\njob_number = \"byte\"\nprod_folge = 12\n[plc.opcua]\nsymbols = true\n",
         )
         .unwrap();
         let options = f.service.options().await.unwrap();
         assert_eq!(options.cell, "weld");
         let d = &options.defaults;
-        assert_eq!((d.profile.as_str(), d.job_number.as_str()), ("vw-ks24", "byte"));
+        assert_eq!((d.profile.as_str(), d.job_number.as_str()), ("techpkg", "byte"));
         assert!(d.strict && d.opcua_symbols && !d.robot_sim && d.st_check);
 
         // The form left alone: the cell's values survive into the build's config.
@@ -1755,7 +1755,7 @@ JSON
         assert_eq!(toml["plc"]["cell"]["prod_folge"].as_integer(), Some(12));
         assert_eq!(toml["plc"]["opcua"]["symbols"].as_bool(), Some(true));
         assert_eq!(toml["build"]["strict"].as_bool(), Some(true));
-        assert_eq!(toml["build"]["profile"].as_str(), Some("vw-ks24"));
+        assert_eq!(toml["build"]["profile"].as_str(), Some("techpkg"));
 
         // Values the binary does not offer stay the defaults.
         std::fs::write(&base, "[plc.cell]\njob_number = \"dword\"\n").unwrap();

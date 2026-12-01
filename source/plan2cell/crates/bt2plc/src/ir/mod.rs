@@ -27,7 +27,7 @@ pub type ZoneIdx = usize;
 /// REQUEST/GRANT bit used for permit predecessors (zones use bits 0..30).
 pub const PERMIT_BIT: u32 = 1 << 31;
 
-/// Profile `vw-ks24`: the VW interlock index of zone `z` for robot `r` (1..16, 0 = not a
+/// Profile `techpkg`: the tech package interlock index of zone `z` for robot `r` (1..16, 0 = not a
 /// member). Configured per robot (`[[robot]] interlocks`), else the zones a robot uses are
 /// numbered in zone order; the same map is written to program.json so bt2krl uses it too.
 pub fn interlock_map(plan: &CellPlan, cfg: &Config) -> Vec<Vec<u8>> {

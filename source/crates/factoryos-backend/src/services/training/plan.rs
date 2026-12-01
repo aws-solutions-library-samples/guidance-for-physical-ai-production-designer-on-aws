@@ -11,7 +11,7 @@ pub const PLAN_FILE: &str = "plan.json";
 pub const CONFIG_FILE: &str = "scenegen_config.json";
 pub const JOB_FILE: &str = "job.json";
 /// The only robot model scenegen v2 builds scenes for (`scenegen/sample.py` `layout_dicts`).
-const SCENEGEN_ROBOT: &str = "kr240r2900__sticktool";
+const SCENEGEN_ROBOT: &str = "kr240r2900__WELDING_GUN";
 /// Actor processes per c8g.48xlarge node in round 4.
 const PROCS_PER_NODE: u32 = 188;
 
@@ -214,9 +214,9 @@ mod tests {
     #[test]
     fn the_config_uses_scenegens_keys() {
         let mut job = TrainingJob::default();
-        job.robots.models = vec!["../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf".into()];
+        job.robots.models = vec!["../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf".into()];
         let config = scenegen_config(&job);
-        assert_eq!(config["robot_model"], "kr240r2900__sticktool");
+        assert_eq!(config["robot_model"], "kr240r2900__WELDING_GUN");
         assert_eq!(config["robot_count_weights"]["3"], 0.30);
         assert_eq!(config["cube_half_xy_m"], json!([0.15, 0.5]));
         assert_eq!(config["n_cubes"], json!([1, 4]));

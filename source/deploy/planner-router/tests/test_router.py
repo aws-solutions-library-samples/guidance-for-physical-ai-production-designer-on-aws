@@ -493,9 +493,25 @@ class RouterTest(RouterBase):
             self.assertTrue(cmd[cmd.index(flag) + 1].startswith(str(self.tmp / "work")), flag)
         self.wait(r["job_id"])
         self.assertEqual(self.router.plan("hier_q")["profile"], "full")
+        self.router.planners["trajgen"].pop("unavailable", None)     # the spec it would run (planners.json: off)
         t = self.router.plan("trajgen", profile="full")
         self.assertEqual(self.router.jobs[t["job_id"]].spec,
                          f"plan:trajgen/samples/{self.CID}/expected_full/plan.json")
+
+    def test_trajgen_is_off(self):
+        """planners.json switches trajgen off (cell planner 06d9418: its only sample was for a robot that has
+        been removed): not available on its own sample's cell, even with a live run asked for, and never recommended."""
+        why = self.router.planners["trajgen"]["unavailable"]
+        self.assertIn("removed", why)
+        entry = {e["name"]: e for e in self.router.list_planners(self.CID)["planners"]}["trajgen"]
+        self.assertEqual((entry["available"], entry["why_unavailable"]), (False, why))
+        for options in ({}, {"allow_slow": True}):
+            with self.assertRaises(R.ToolError) as e:
+                self.router.plan("trajgen", options=options)
+            self.assertIn(why, str(e.exception))
+        r = self.router.recommend_planner(planner="auto")
+        self.assertNotEqual(r["recommended"], "trajgen")
+        self.assertFalse([c for c in r["candidates"] if c["name"] == "trajgen" and c.get("available")])
 
     def test_done_publishes_only_the_plan(self):
         r = self.router.plan("hier_la_fu")
@@ -831,8 +847,8 @@ BUG_CUBE = {"name": "bug_cube", "description": "", "geometry": {"kind": "box", "
 
 JAM2_SCENE = """name: jam2
 robots:
-- robot_id: kr240r2900__sticktool
-  dressed_urdf: robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf
+- robot_id: kr240r2900__WELDING_GUN
+  dressed_urdf: robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf
   position:
     x: 2.5
     y: 0.0

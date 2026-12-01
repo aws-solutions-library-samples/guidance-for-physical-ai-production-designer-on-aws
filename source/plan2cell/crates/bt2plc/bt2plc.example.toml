@@ -4,15 +4,15 @@
 [cell]
 prod_folge = 11              # production Folge: each robot runs its whole op list in it
 home_folge = 125             # blind homing (startup, after recovery)
-job_number = "word_le"       # "word_le" (bytes 2-3, deployed sim) | "byte" (byte 2, real KUKA VASS)
+job_number = "word_le"       # "word_le" (bytes 2-3, deployed sim) | "byte" (byte 2, real KUKA)
 grant_policy = "planned"     # "planned" (BT order, exact) | "fcfs" (mutual exclusion only)
 auto_run = true              # start the next cycle automatically
 home_strategy = "sequential" # blind homing one robot at a time
 prune_transitive = true      # drop cross-robot edges implied through a third robot
 ignore_unsupported_gates = false  # true: depends_on_joints/positions, has_interlock -> warnings (ignored)
 
-[protocol]                   # VASS DIO256 telegram (32 bytes each way)
-profile = "sim"              # "sim" (device simulator telegram) | "vw-ks24" (real VW KS24 robots:
+[protocol]                   # PLC DIO256 telegram (32 bytes each way)
+profile = "sim"              # "sim" (device simulator telegram) | "techpkg" (the line's production robots:
                              # PRG_NR/SRB/Folge-end, interlocks A41-56/A81-96, <= 16 zones,
                              # no permit bit, job_number must be "byte", no blind homing)
 step_byte = 4                # robot -> PLC, WORD LE current op index
@@ -92,7 +92,7 @@ symbols = false     # true: the head project gets a Symbol Configuration with OP
 # prod_folge = 11
 # model = "KR240R2900_ULTRA"                # robot model for bt2krl (soft limits, axis speeds); default "unknown"
 # include_if_idle = false                   # include even without ops (bring-up/homing only)
-# interlocks = { IL01 = 1, IL02 = 11 }      # vw-ks24 only: zone -> VW interlock index 1..16
+# interlocks = { IL01 = 1, IL02 = 11 }      # techpkg only: zone -> tech package interlock index 1..16
 #                                           # (both partners of a zone must use the same index;
 #                                           # written to program.json so bt2krl uses the same map)
 # external = false                          # a real/virtual controller (KUKA VC): no RobotSim project

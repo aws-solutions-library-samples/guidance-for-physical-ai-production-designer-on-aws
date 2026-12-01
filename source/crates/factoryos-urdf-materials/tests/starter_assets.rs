@@ -87,13 +87,14 @@ fn robot_meshes_get_their_mtl_colors() {
 #[test]
 fn tool_meshes_get_their_mtl_colors() {
     let Some(assets) = assets() else { return };
-    let (meshes, assets_left) = emit(&assets.join("urdf-tool-collection/sticktool/sticktool.urdf"));
+    let (meshes, assets_left) = emit(&assets.join("urdf-tool-collection/WELDING_GUN/WELDING_GUN.urdf"));
+    // 5 visuals and their 5 collisions (the same OBJs), each OBJ with its .mtl.
     assert_eq!((meshes.len(), assets_left), (10, 0));
-    // Rosewood (0.3725 0 0) from the tool's .mtl files.
+    // Copper_working_tip (0.75 0.53 0.31), the material of tip.obj's copper jaws.
     assert!(
         meshes
             .iter()
-            .any(|m| vertex_colors(m).contains(&0x5F0000FF))
+            .any(|m| vertex_colors(m).contains(&0xBF874FFF))
     );
 }
 

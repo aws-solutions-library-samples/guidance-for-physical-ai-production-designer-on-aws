@@ -36,7 +36,7 @@ struct ZoneRef<'a> {
     name: &'a str,
     /// REQUEST/GRANT bit (0-based); the permit bit is `protocol.permit_bit`.
     bit: u8,
-    /// Profile `vw-ks24`: the VW interlock index of this zone for this robot (1..16, 0 = the
+    /// Profile `techpkg`: the tech package interlock index of this zone for this robot (1..16, 0 = the
     /// robot is not a member). Absent in profile `sim`.
     #[serde(skip_serializing_if = "Option::is_none")]
     interlock: Option<u8>,
@@ -166,7 +166,7 @@ pub fn render(plan: &CellPlan, cfg: &Config, ri: usize) -> String {
     let il = cfg
         .protocol
         .profile
-        .is_vw()
+        .is_techpkg()
         .then(|| crate::ir::interlock_map(plan, cfg));
     let p = &cfg.protocol;
     let map = |q: &[f64; 6]| {

@@ -314,10 +314,10 @@ pub(crate) mod tests {
         std::fs::remove_dir_all(&root).ok();
         let (catalogue, products, cells) = (root.join("catalogue"), root.join("products"), root.join("cells"));
         let files = [
-            catalogue.join("urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf"),
+            catalogue.join("urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf"),
             catalogue.join("urdf-fixture-collection/table/table.urdf"),
             products.join("bug_cube/bug_cube.urdf"),
-            cells.join("jam2/robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf"),
+            cells.join("jam2/robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf"),
             cells.join("jam2/fixtures/bug_cube/bug_cube.urdf"),
             cells.join("jam2/fixtures/table/table.urdf"),
             cells.join("jam2/fixtures/gone/gone.urdf"),
@@ -334,7 +334,7 @@ pub(crate) mod tests {
     /// `scene-fit.yaml` as the reach agent wrote it from cell jam2.
     pub(crate) fn scene_fit(cells: &Path) -> String {
         format!(
-            "name: scene-fit\nrobots:\n- robot_id: kr240r2900__sticktool\n  dressed_urdf: {c}/jam2/robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf\n  \
+            "name: scene-fit\nrobots:\n- robot_id: kr240r2900__WELDING_GUN\n  dressed_urdf: {c}/jam2/robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf\n  \
              position: {{x: 2.5, y: 0.0, z: 0.0}}\nfixtures:\n- id: bug_cube\n  urdf: {c}/jam2/fixtures/bug_cube/bug_cube.urdf\n  \
              position: {{x: 0.0, y: 0.0, z: 0.0}}\n",
             c = cells.display()
@@ -362,7 +362,7 @@ pub(crate) mod tests {
         let mut scene: SceneFile = serde_yaml::from_str(&scene_fit(o.cells.as_ref().unwrap())).unwrap();
         let rewrite = to_originals(&mut scene, &scenes, &scenes, &o);
         assert_eq!(rewrite, Rewrite { changed: 2, warnings: vec![] });
-        assert_eq!(scene.robots[0].dressed_urdf, "../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf");
+        assert_eq!(scene.robots[0].dressed_urdf, "../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf");
         assert_eq!(scene.fixtures[0].urdf, o.products.join("bug_cube/bug_cube.urdf").display().to_string());
         assert_eq!(to_originals(&mut scene, &scenes, &scenes, &o), Rewrite::default(), "nothing left to do");
         std::fs::remove_dir_all(&root).ok();
@@ -373,13 +373,13 @@ pub(crate) mod tests {
         let (root, o) = host("own");
         let cell = o.cells.as_ref().unwrap().join("jam2");
         let mut scene: SceneFile = serde_yaml::from_str(
-            "name: jam2\nrobots:\n- robot_id: r\n  dressed_urdf: robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf\n  position: {x: 0, y: 0, z: 0}\n\
+            "name: jam2\nrobots:\n- robot_id: r\n  dressed_urdf: robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf\n  position: {x: 0, y: 0, z: 0}\n\
              fixtures:\n- id: table\n  urdf: fixtures/table/table.urdf\n  position: {x: 0, y: 0, z: 0}\n\
              - id: gone\n  urdf: fixtures/gone/gone.urdf\n  position: {x: 0, y: 0, z: 0}\n",
         )
         .unwrap();
         let rewrite = to_originals(&mut scene, &cell, &o.scenes_dir(), &o);
-        assert_eq!(scene.robots[0].dressed_urdf, "../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf");
+        assert_eq!(scene.robots[0].dressed_urdf, "../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf");
         assert_eq!(scene.fixtures[0].urdf, "../urdf-fixture-collection/table/table.urdf", "no such product: the catalogue's");
         assert_eq!(scene.fixtures[1].urdf, cell.join("fixtures/gone/gone.urdf").display().to_string(), "kept, absolute");
         assert_eq!(rewrite.changed, 3);
@@ -422,7 +422,7 @@ pub(crate) mod tests {
         assert_eq!(migrated[0].backup, fit.join("scene.yaml.bak"));
         assert_eq!(std::fs::read_to_string(fit.join("scene.yaml.bak")).unwrap(), text);
         let now = std::fs::read_to_string(fit.join("scene.yaml")).unwrap();
-        assert!(now.contains("dressed_urdf: ../../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf"), "{now}");
+        assert!(now.contains("dressed_urdf: ../../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf"), "{now}");
         assert!(now.contains(&format!("urdf: {}", o.products.join("bug_cube/bug_cube.urdf").display())), "{now}");
         assert!(!now.contains("cells/"), "{now}");
         assert_eq!(std::fs::read_to_string(jam2.join("scene.yaml")).unwrap(), clean, "untouched");
@@ -440,13 +440,13 @@ pub(crate) mod tests {
         let (root, o) = host("rebase");
         let scenes = o.scenes_dir();
         let mut scene: SceneFile = serde_yaml::from_str(
-            "name: a\nrobots:\n- robot_id: r\n  dressed_urdf: ../../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf\n  position: {x: 0, y: 0, z: 0}\n",
+            "name: a\nrobots:\n- robot_id: r\n  dressed_urdf: ../../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf\n  position: {x: 0, y: 0, z: 0}\n",
         )
         .unwrap();
         std::fs::create_dir_all(scenes.join("a")).unwrap();
         let rewrite = to_originals(&mut scene, &scenes.join("a"), &scenes.join("b"), &o);
         assert_eq!(rewrite.warnings, Vec::<String>::new());
-        assert_eq!(scene.robots[0].dressed_urdf, "../../urdf-dressed-robots/kr240r2900__sticktool/kr240r2900__sticktool.urdf");
+        assert_eq!(scene.robots[0].dressed_urdf, "../../urdf-dressed-robots/kr240r2900__WELDING_GUN/kr240r2900__WELDING_GUN.urdf");
         std::fs::remove_dir_all(&root).ok();
     }
 
